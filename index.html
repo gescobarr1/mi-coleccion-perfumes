@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mi Colección de Perfumes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+
+  :root {
+    --bg: #0D0D0F; --surface-0: #111113; --surface-1: #18181B;
+    --surface-2: #1E1E22; --surface-3: #26262B;
+    --border: rgba(255,255,255,0.08); --border-strong: rgba(255,255,255,0.14);
+    --text-primary: #F2EBD9; --text-secondary: #A09A8E; --text-muted: #6B6560;
+    --accent: #C8962A; --accent-bg: rgba(200,150,42,0.12); --radius: 8px;
+    --danger: #e34948; --success: #1baf7a; --info: #2a78d6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text-primary); font-family: 'Inter', sans-serif; min-height: 100vh; }
+  .app { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; }
+  .header { margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 0.5px solid var(--border); display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem; }
+  .header-title { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 500; color: var(--text-primary); letter-spacing: -0.02em; }
+  .header-sub { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+  .header-badge { font-size: 11px; padding: 4px 12px; border-radius: 20px; border: 0.5px solid var(--accent); color: var(--accent); }
+  .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 1.75rem; }
+  .kpi { background: var(--surface-1); border-radius: var(--radius); padding: 1rem 1.125rem; border: 0.5px solid var(--border); }
+  .kpi-label { font-size: 10px; color: var(--text-muted); font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px; }
+  .kpi-val { font-size: 24px; font-weight: 500; color: var(--text-primary); line-height: 1; }
+  .kpi-sub { font-size: 10px; color: var(--text-muted); margin-top: 3px; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .tab { padding: 7px 16px; border-radius: var(--radius); border: 0.5px solid var(--border-strong); font-size: 12px; font-weight: 500; cursor: pointer; background: transparent; color: var(--text-secondary); transition: all 0.15s; font-family: 'Inter', sans-serif; }
+  .tab.active { background: var(--accent); color: #0D0D0F; border-color: var(--accent); }
+  .tab:hover:not(.active) { background: var(--surface-2); color: var(--text-primary); }
+  .content-area { display: none; }
+  .content-area.active { display: block; }
+  .section-title { font-size: 10px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.75rem; }
+  .filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1rem; align-items: center; }
+  .filter-btn { font-size: 11px; padding: 4px 11px; border-radius: 20px; border: 0.5px solid var(--border); cursor: pointer; background: transparent; color: var(--text-secondary); font-weight: 500; transition: all 0.12s; font-family: 'Inter', sans-serif; }
+  .filter-btn.on { color: #0D0D0F; border-color: transparent; }
+  .filter-btn:hover:not(.on) { border-color: var(--border-strong); color: var(--text-primary); }
+  .search-input { font-size: 12px; padding: 6px 12px; border-radius: var(--radius); border: 0.5px solid var(--border-strong); background: var(--surface-1); color: var(--text-primary); width: 200px; font-family: 'Inter', sans-serif; outline: none; }
+  .search-input:focus { border-color: var(--accent); }
+  .search-input::placeholder { color: var(--text-muted); }
+  .filter-extra { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+  .filter-select { font-size: 11px; padding: 4px 10px; border-radius: 20px; border: 0.5px solid var(--border-strong); background: var(--surface-1); color: var(--text-secondary); font-family: 'Inter', sans-serif; outline: none; cursor: pointer; }
+  .filter-select:focus { border-color: var(--accent); }
+  .perfume-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .perfume-card { background: var(--surface-1); border: 0.5px solid var(--border); border-radius: 12px; padding: 1rem; cursor: pointer; transition: border-color 0.15s, background 0.15s; position: relative; }
+  .perfume-card:hover { border-color: var(--border-strong); background: var(--surface-2); }
+  .perfume-card:hover .card-actions { opacity: 1; }
+  .card-actions:has(.top-active) { opacity: 1; }
+  .perfume-card.selected { border: 1.5px solid var(--accent); }
+  .card-actions { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; opacity: 0; transition: opacity 0.15s; }
+  .card-btn { width: 24px; height: 24px; border-radius: 6px; border: 0.5px solid var(--border-strong); background: var(--surface-3); color: var(--text-muted); font-size: 11px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.12s; font-family: 'Inter', sans-serif; }
+  .card-btn:hover { background: var(--surface-1); color: var(--text-primary); }
+  .card-btn.delete:hover { background: rgba(227,73,72,0.15); color: var(--danger); border-color: var(--danger); }
+  .card-btn.edit:hover { background: var(--accent-bg); color: var(--accent); border-color: var(--accent); }
+  .card-btn.top-active { background: var(--accent-bg); color: var(--accent); border-color: var(--accent); opacity: 1 !important; }
+  .card-btn.top-active:hover { background: rgba(227,73,72,0.15); color: var(--danger); border-color: var(--danger); }
+  .fam-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+  .perfume-name { font-size: 13px; font-weight: 500; color: var(--text-primary); margin-bottom: 2px; line-height: 1.3; padding-right: 52px; }
+  .perfume-brand { font-size: 11px; color: var(--text-muted); margin-bottom: 8px; }
+  .notes-row { display: flex; flex-wrap: wrap; gap: 3px; }
+  .note-tag { font-size: 9px; padding: 2px 6px; border-radius: 8px; font-weight: 500; }
+  .rating-stars { display: flex; gap: 2px; margin-top: 6px; }
+  .star { font-size: 11px; cursor: pointer; color: var(--text-muted); transition: color 0.1s; user-select: none; }
+  .star.lit { color: var(--accent); }
+  .star:hover ~ .star { color: var(--text-muted) !important; }
+  .rating-stars:hover .star { color: var(--accent); }
+  .rating-stars:hover .star:hover ~ .star { color: var(--text-muted); }
+  .detail-panel { background: var(--surface-2); border-radius: 12px; padding: 1.25rem; margin-top: 1rem; display: none; border: 0.5px solid var(--border); }
+  .detail-panel.open { display: block; }
+  .detail-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; }
+  .close-btn { background: none; border: none; cursor: pointer; color: var(--text-muted); font-size: 18px; line-height: 1; transition: color 0.1s; }
+  .close-btn:hover { color: var(--text-primary); }
+  .pyramid { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+  .pyramid-row { display: flex; gap: 6px; align-items: flex-start; }
+  .pyr-label { font-size: 10px; color: var(--text-muted); width: 50px; flex-shrink: 0; padding-top: 3px; }
+  .pyr-tags { display: flex; flex-wrap: wrap; gap: 3px; }
+  .pyr-tag { font-size: 10px; padding: 2px 7px; border-radius: 6px; }
+  .bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .bar-label { font-size: 11px; color: var(--text-secondary); width: 130px; flex-shrink: 0; }
+  .bar-track { flex: 1; height: 5px; border-radius: 3px; background: var(--surface-0); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; transition: width 0.4s ease; }
+  .bar-pct { font-size: 10px; color: var(--text-muted); width: 48px; text-align: right; }
+  .redundancy-list, .rec-list { display: flex; flex-direction: column; gap: 10px; }
+  .redundancy-item { background: var(--surface-1); border-radius: var(--radius); padding: .9rem 1.1rem; border-left: 3px solid; border-top: 0.5px solid var(--border); border-right: 0.5px solid var(--border); border-bottom: 0.5px solid var(--border); }
+  .redundancy-item.warning { border-left-color: #eda100; }
+  .redundancy-item.info { border-left-color: #2a78d6; }
+  .redundancy-item.prune { border-left-color: #e34948; }
+  .redundancy-item.good { border-left-color: #1baf7a; }
+  .item-title { font-size: 13px; font-weight: 500; color: var(--text-primary); margin-bottom: 4px; }
+  .item-desc { font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
+  .rec-card { background: var(--surface-1); border: 0.5px solid var(--border); border-radius: 12px; padding: 1rem; display: flex; gap: 12px; align-items: flex-start; transition: border-color 0.15s; }
+  .rec-card:hover { border-color: var(--border-strong); }
+  .rec-badge { min-width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .rec-name { font-size: 13px; font-weight: 500; color: var(--text-primary); }
+  .rec-brand { font-size: 11px; color: var(--text-muted); }
+  .rec-reason { font-size: 11px; color: var(--text-secondary); margin-top: 4px; line-height: 1.5; }
+  .rec-pill { display: inline-block; font-size: 10px; padding: 2px 8px; border-radius: 8px; margin-top: 5px; font-weight: 500; }
+  .profile-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 1rem; }
+  .profile-card { background: var(--surface-1); border-radius: var(--radius); padding: .9rem 1rem; border: 0.5px solid var(--border); }
+  .profile-card-title { font-size: 11px; font-weight: 500; color: var(--accent); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .casa-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; margin-top: 0.5rem; }
+  .casa-card { background: var(--surface-1); border-radius: var(--radius); padding: .75rem .875rem; display: flex; align-items: center; gap: 10px; border: 0.5px solid var(--border); }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; align-items: start; }
+  /* Modal */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 1rem; backdrop-filter: blur(4px); }
+  .modal-overlay.hidden { display: none; }
+  .modal { background: var(--surface-1); border-radius: 14px; border: 0.5px solid var(--border-strong); padding: 1.5rem; width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; }
+  .modal-title { font-family: 'Playfair Display', serif; font-size: 18px; color: var(--text-primary); }
+  .modal-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
+  .form-input { font-size: 13px; padding: 8px 11px; border-radius: var(--radius); border: .5px solid var(--border-strong); background: var(--surface-2); color: var(--text-primary); font-family: Inter,sans-serif; outline: none; }
+  .form-input:focus { border-color: var(--accent); }
+  .modal-actions { display: flex; gap: 8px; margin-top: 4px; }
+  /* Notas heatmap */
+  .notes-heatmap { display: flex; flex-wrap: wrap; gap: 6px; }
+  .heat-tag { font-size: 11px; padding: 4px 10px; border-radius: 20px; font-weight: 500; cursor: default; }
+  /* Hoy */
+  .hoy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+  .hoy-card { background: var(--surface-1); border-radius: 12px; padding: 1.125rem; border: 0.5px solid var(--border); }
+  /* Toast */
+  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; background: var(--surface-3); border: 0.5px solid var(--border-strong); border-radius: var(--radius); padding: 10px 16px; font-size: 12px; color: var(--text-primary); z-index: 200; transform: translateY(80px); opacity: 0; transition: all 0.25s; pointer-events: none; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { border-color: var(--success); color: var(--success); }
+  .toast.error { border-color: var(--danger); color: var(--danger); }
+  /* Confirm */
+  .confirm-box { background: var(--surface-2); border: 0.5px solid var(--border-strong); border-radius: 12px; padding: 1.25rem; max-width: 360px; }
+  .confirm-title { font-size: 14px; font-weight: 500; color: var(--text-primary); margin-bottom: 8px; }
+  .confirm-msg { font-size: 12px; color: var(--text-secondary); margin-bottom: 1rem; line-height: 1.5; }
+  .confirm-actions { display: flex; gap: 8px; }
+  @media (max-width: 700px) {
+    .two-col { grid-template-columns: 1fr; }
+    .profile-cards { grid-template-columns: 1fr; }
+    .header { flex-direction: column; align-items: flex-start; }
+    .filter-extra { margin-left: 0; width: 100%; }
+    .search-input { width: 100%; }
+    .modal-form-grid { grid-template-columns: 1fr; }
+    .kpi-row { grid-template-columns: repeat(3, 1fr); }
+  }
+
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <div>
+      <div class="header-title">Mi Colección de Perfumes</div>
+      <div class="header-sub" id="headerSub">Dashboard olfativo personal</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div class="header-badge" id="headerBadge">Coleccionista</div>
+      <button onclick="exportData()" style="font-size:11px;padding:4px 12px;border-radius:20px;border:0.5px solid var(--border-strong);background:transparent;color:var(--text-secondary);cursor:pointer;font-family:Inter,sans-serif;transition:all 0.15s;" onmouseover="this.style.color='var(--text-primary)'" onmouseout="this.style.color='var(--text-secondary)'">↓ Exportar</button>
+      <label style="font-size:11px;padding:4px 12px;border-radius:20px;border:0.5px solid var(--border-strong);background:transparent;color:var(--text-secondary);cursor:pointer;font-family:Inter,sans-serif;transition:all 0.15s;" onmouseover="this.style.color='var(--text-primary)'" onmouseout="this.style.color='var(--text-secondary)'">↑ Importar<input type="file" accept=".json" onchange="importData(event)" style="display:none;"></label>
+    </div>
+
+  <div class="kpi-row" id="kpiRow"></div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-tab="coleccion">Colección</button>
+    <button class="tab" data-tab="perfil">Perfil olfativo</button>
+    <button class="tab" data-tab="notas">Mapa de notas</button>
+    <button class="tab" data-tab="hoy">¿Qué me pongo hoy?</button>
+    <button class="tab" data-tab="casas">Casas</button>
+    <button class="tab" data-tab="analisis">Análisis</button>
+    <button class="tab" data-tab="recomendaciones">Recomendaciones</button>
+    <button class="tab" data-tab="top">⭐ Top Favoritos</button>
+    <button class="tab" data-tab="agregar">+ Agregar</button>
+  </div>
+
+  <!-- COLECCIÓN -->
+  <div class="content-area active" id="tab-coleccion">
+    <div class="filter-row" id="filterRow">
+      <input class="search-input" type="text" id="searchInp" placeholder="Buscar perfume o marca..." oninput="renderGrid()">
+    </div>
+    <div id="filterRow2" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1rem;align-items:center;">
+      <select class="filter-select" id="filterSeason" onchange="renderGrid()">
+        <option value="">Todas las temporadas</option>
+        <option>Otoño/Invierno</option><option>Primavera/Verano</option><option>Todo el año</option>
+      </select>
+      <select class="filter-select" id="filterOccasion" onchange="renderGrid()">
+        <option value="">Todas las ocasiones</option>
+        <option>Noche</option><option>Casual</option><option>Diario</option><option>Trabajo</option><option>Especial</option>
+      </select>
+      <select class="filter-select" id="filterTier" onchange="renderGrid()">
+        <option value="">Todos los tiers</option>
+        <option>Nicho</option><option>Lujo</option><option>Lujo accesible</option>
+      </select>
+      <select class="filter-select" id="sortBy" onchange="renderGrid()">
+        <option value="default">Orden original</option>
+        <option value="name">Nombre A-Z</option>
+        <option value="brand">Casa A-Z</option>
+        <option value="rating">Mayor puntuación</option>
+      </select>
+      <span id="gridCount" style="font-size:11px;color:var(--text-muted);margin-left:4px;"></span>
+    </div>
+    <div class="perfume-grid" id="perfumeGrid"></div>
+    <div class="detail-panel" id="detailPanel">
+      <div class="detail-header">
+        <div>
+          <div style="font-size:15px;font-weight:500;color:var(--text-primary);" id="dp-name"></div>
+          <div style="font-size:12px;color:var(--text-muted);" id="dp-brand"></div>
+        </div>
+        <button class="close-btn" onclick="closeDetail()">✕</button>
+      </div>
+      <div class="two-col">
+        <div><div class="section-title">Pirámide olfativa</div><div class="pyramid" id="dp-pyramid"></div></div>
+        <div><div class="section-title">Detalles</div><div id="dp-meta" style="font-size:12px;color:var(--text-secondary);line-height:1.9;"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PERFIL -->
+  <div class="content-area" id="tab-perfil">
+    <div class="two-col">
+      <div>
+        <div class="section-title">Radar olfativo (top 10 familias)</div>
+        <div style="display:flex;justify-content:center;">
+          <canvas id="radarChart" width="280" height="280" role="img" aria-label="Radar del perfil olfativo personal"></canvas>
+        </div>
+      </div>
+      <div>
+        <div class="section-title">Familias predominantes</div>
+        <div id="familyBars"></div>
+        <div style="margin-top:1.25rem;">
+          <div class="section-title">Proyección / Silage</div>
+          <div id="projBars"></div>
+        </div>
+        <div style="margin-top:1.25rem;">
+          <div class="section-title">Ocasión de uso</div>
+          <div id="occasionBars"></div>
+        </div>
+      </div>
+    </div>
+    <div class="profile-cards" id="profileCards"></div>
+  </div>
+
+  <!-- MAPA DE NOTAS -->
+  <div class="content-area" id="tab-notas">
+    <div style="margin-bottom:1rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <div class="section-title" style="margin-bottom:0;">Frecuencia de notas en toda la colección</div>
+      <select class="filter-select" id="notesFilter" onchange="renderNotas()" style="margin-left:auto;">
+        <option value="all">Todas las notas</option>
+        <option value="top">Solo notas de salida</option>
+        <option value="mid">Solo notas de corazón</option>
+        <option value="base">Solo notas de fondo</option>
+      </select>
+    </div>
+    <div id="notasHeatmap" class="notes-heatmap"></div>
+    <div style="margin-top:1.5rem;" id="notasDetail"></div>
+  </div>
+
+  <!-- ¿QUÉ ME PONGO HOY? -->
+  <div class="content-area" id="tab-hoy">
+    <div style="background:var(--surface-1);border-radius:12px;padding:1.25rem;border:.5px solid var(--border);margin-bottom:1.25rem;">
+      <div class="section-title" style="margin-bottom:.875rem;">Filtra tu colección por situación</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+        <div class="form-group">
+          <label class="form-label">Clima</label>
+          <select class="form-input" id="hoy-clima" onchange="renderHoy()">
+            <option value="">Cualquiera</option>
+            <option value="Otoño/Invierno">Frío / Otoño-Invierno</option>
+            <option value="Primavera/Verano">Calor / Primavera-Verano</option>
+            <option value="Todo el año">Templado</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Ocasión</label>
+          <select class="form-input" id="hoy-ocasion" onchange="renderHoy()">
+            <option value="">Cualquiera</option>
+            <option value="Noche">Noche / Salir</option>
+            <option value="Casual">Casual</option>
+            <option value="Diario">Diario</option>
+            <option value="Trabajo">Trabajo / Oficina</option>
+            <option value="Especial">Evento especial</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Proyección</label>
+          <select class="form-input" id="hoy-proj" onchange="renderHoy()">
+            <option value="">Cualquiera</option>
+            <option value="Silage alto">Potente</option>
+            <option value="Silage medio">Moderada</option>
+            <option value="Silage bajo">Discreta</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div id="hoy-resultado"></div>
+  </div>
+
+  <!-- CASAS -->
+  <div class="content-area" id="tab-casas">
+    <div class="section-title">Casas perfumistas representadas</div>
+    <div class="casa-grid" id="casaGrid"></div>
+    <div style="margin-top:1.5rem;">
+      <div class="section-title" style="margin-bottom:.75rem;">Distribución nicho vs. lujo</div>
+      <div style="display:grid;grid-template-columns:260px 1fr;gap:1.5rem;align-items:center;">
+        <div style="position:relative;height:260px;"><canvas id="casaChart" role="img" aria-label="Distribución por tipo de casa"></canvas></div>
+        <div id="casaLegend"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANÁLISIS -->
+  <div class="content-area" id="tab-analisis">
+    <div class="section-title" style="margin-bottom:.75rem;">Redundancias, fortalezas y oportunidades</div>
+    <div class="redundancy-list" id="redundancyList"></div>
+  </div>
+
+  <!-- RECOMENDACIONES -->
+  <div class="content-area" id="tab-recomendaciones">
+    <div class="section-title" style="margin-bottom:.75rem;">Perfumes recomendados para fortalecer la colección</div>
+    <div class="rec-list" id="recList"></div>
+    <div style="margin-top:1.25rem;padding:1rem 1.125rem;background:var(--surface-1);border-radius:var(--radius);border:0.5px solid var(--border);font-size:12px;color:var(--text-secondary);line-height:1.7;">
+      <span style="color:var(--accent);font-weight:500;">Consejo:</span> Recomendaciones basadas en gaps reales de la colección: chipre clásico ausente, dimensión mineral inexistente, cobertura laboral limitada y lo verde/vegetal por explorar.
+    </div>
+  </div>
+
+  <!-- TOP FAVORITOS -->
+  <div class="content-area" id="tab-top"></div>
+
+  <!-- AGREGAR -->
+  <div class="content-area" id="tab-agregar">
+    <div style="background:var(--surface-1);border-radius:12px;padding:1.25rem;border:0.5px solid var(--border);">
+      <div class="section-title" style="margin-bottom:.875rem;">Agregar perfume a la colección</div>
+      <div class="modal-form-grid" id="addFormGrid">
+        <div class="form-group"><label class="form-label">Nombre</label><input id="inp-name" class="form-input" type="text" placeholder="Ej: Baccarat Rouge 540"></div>
+        <div class="form-group"><label class="form-label">Marca / Casa</label><input id="inp-brand" class="form-input" type="text" placeholder="Ej: MFK"></div>
+        <div class="form-group"><label class="form-label">Familia olfativa</label>
+          <select id="inp-family" class="form-input"><option value="">Seleccionar...</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">Concentración</label>
+          <select id="inp-conc" class="form-input">
+            <option value="">Seleccionar...</option><option>Parfum / Extrait</option><option>EdP</option><option>EdT</option><option>EdC</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Notas principales (separadas por coma)</label><input id="inp-notes" class="form-input" type="text" placeholder="Ej: Cedro, Ámbar, Vetiver"></div>
+        <div class="form-group"><label class="form-label">Ocasión</label>
+          <select id="inp-occasion" class="form-input">
+            <option value="">Seleccionar...</option><option>Diario</option><option>Trabajo</option><option>Noche</option><option>Especial</option><option>Casual</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Temporada</label>
+          <select id="inp-season" class="form-input">
+            <option value="">Seleccionar...</option><option>Todo el año</option><option>Primavera/Verano</option><option>Otoño/Invierno</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Proyección</label>
+          <select id="inp-proj" class="form-input">
+            <option value="">Seleccionar...</option><option>Silage alto</option><option>Silage medio</option><option>Silage bajo</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Tier</label>
+          <select id="inp-tier" class="form-input">
+            <option value="">Seleccionar...</option><option>Nicho</option><option>Lujo</option><option>Lujo accesible</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Puntuación personal (1-10)</label>
+          <input id="inp-rating" class="form-input" type="number" min="1" max="10" placeholder="Ej: 8">
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:4px;">
+        <button onclick="addPerfume()" style="padding:9px 20px;border-radius:var(--radius);background:var(--accent);color:#0D0D0F;border:none;font-size:13px;font-weight:500;cursor:pointer;font-family:Inter,sans-serif;">Agregar a la colección</button>
+        <button onclick="clearForm()" style="padding:9px 16px;border-radius:var(--radius);background:transparent;color:var(--text-secondary);border:.5px solid var(--border-strong);font-size:13px;font-weight:500;cursor:pointer;font-family:Inter,sans-serif;">Limpiar</button>
+      </div>
+      <div id="addMsg" style="font-size:12px;color:var(--accent);padding:6px 0;min-height:24px;"></div>
+    </div>
+  </div>
+
+</div><!-- end app -->
+
+<!-- MODAL EDITAR -->
+<div class="modal-overlay hidden" id="editModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Editar perfume</div>
+      <button class="close-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-form-grid">
+      <div class="form-group"><label class="form-label">Nombre</label><input id="edit-name" class="form-input" type="text"></div>
+      <div class="form-group"><label class="form-label">Marca / Casa</label><input id="edit-brand" class="form-input" type="text"></div>
+      <div class="form-group"><label class="form-label">Familia olfativa</label><select id="edit-family" class="form-input"></select></div>
+      <div class="form-group"><label class="form-label">Concentración</label>
+        <select id="edit-conc" class="form-input"><option>Parfum / Extrait</option><option>EdP</option><option>EdT</option><option>EdC</option></select>
+      </div>
+      <div class="form-group"><label class="form-label">Notas (separadas por coma)</label><input id="edit-notes" class="form-input" type="text"></div>
+      <div class="form-group"><label class="form-label">Ocasión</label>
+        <select id="edit-occasion" class="form-input"><option>Diario</option><option>Trabajo</option><option>Noche</option><option>Especial</option><option>Casual</option></select>
+      </div>
+      <div class="form-group"><label class="form-label">Temporada</label>
+        <select id="edit-season" class="form-input"><option>Todo el año</option><option>Primavera/Verano</option><option>Otoño/Invierno</option></select>
+      </div>
+      <div class="form-group"><label class="form-label">Proyección</label>
+        <select id="edit-proj" class="form-input"><option>Silage alto</option><option>Silage medio</option><option>Silage bajo</option></select>
+      </div>
+      <div class="form-group"><label class="form-label">Tier</label>
+        <select id="edit-tier" class="form-input"><option>Nicho</option><option>Lujo</option><option>Lujo accesible</option></select>
+      </div>
+      <div class="form-group"><label class="form-label">Puntuación personal (1-10)</label>
+        <input id="edit-rating" class="form-input" type="number" min="1" max="10">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button onclick="saveEdit()" style="padding:9px 20px;border-radius:var(--radius);background:var(--accent);color:#0D0D0F;border:none;font-size:13px;font-weight:500;cursor:pointer;font-family:Inter,sans-serif;">Guardar cambios</button>
+      <button onclick="closeModal()" style="padding:9px 16px;border-radius:var(--radius);background:transparent;color:var(--text-secondary);border:.5px solid var(--border-strong);font-size:13px;font-weight:500;cursor:pointer;font-family:Inter,sans-serif;">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CONFIRM -->
+<div class="modal-overlay hidden" id="confirmModal">
+  <div class="confirm-box">
+    <div class="confirm-title" id="confirmTitle">¿Eliminar perfume?</div>
+    <div class="confirm-msg" id="confirmMsg"></div>
+    <div class="confirm-actions">
+      <button id="confirmOk" style="padding:8px 18px;border-radius:var(--radius);background:var(--danger);color:#fff;border:none;font-size:13px;font-weight:500;cursor:pointer;font-family:Inter,sans-serif;">Eliminar</button>
+      <button onclick="document.getElementById('confirmModal').classList.add('hidden')" style="padding:8px 16px;border-radius:var(--radius);background:transparent;color:var(--text-secondary);border:.5px solid var(--border-strong);font-size:13px;font-weight:500;cursor:pointer;font-family:Inter,sans-serif;">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+
+
+const FC={
+  'Oriental Amaderada':{bg:'rgba(107,79,122,0.18)',text:'#C9A8E0',fill:'#6B4F7A'},
+  'Oriental Especiada':{bg:'rgba(200,150,42,0.15)',text:'#E0B86A',fill:'#C8962A'},
+  'Oriental Amaderado':{bg:'rgba(107,79,122,0.18)',text:'#C9A8E0',fill:'#6B4F7A'},
+  'Oriental Tabaco':{bg:'rgba(160,100,30,0.18)',text:'#D4906A',fill:'#A0601A'},
+  'Oriental Floral':{bg:'rgba(139,90,154,0.18)',text:'#CDA0DC',fill:'#8B5A9A'},
+  'Oriental Vainilla':{bg:'rgba(235,160,52,0.15)',text:'#F0C080',fill:'#eb9834'},
+  'Amaderada':{bg:'rgba(160,116,58,0.15)',text:'#D4A06A',fill:'#A0743A'},
+  'Amaderada Aromática':{bg:'rgba(140,116,80,0.18)',text:'#C4A080',fill:'#8A7050'},
+  'Amaderada Especiada':{bg:'rgba(212,132,26,0.15)',text:'#E8A84A',fill:'#D4841A'},
+  'Fougère Aromática':{bg:'rgba(92,107,79,0.18)',text:'#9EB88A',fill:'#5C6B4F'},
+  'Floral Amaderada':{bg:'rgba(196,148,138,0.18)',text:'#E0A89A',fill:'#C4948A'},
+  'Floral Amaderada Gourmand':{bg:'rgba(196,120,138,0.18)',text:'#E080A0',fill:'#C46080'},
+  'Floral Oriental':{bg:'rgba(196,148,138,0.18)',text:'#E0A89A',fill:'#C4948A'},
+  'Floral Frutal':{bg:'rgba(212,83,126,0.15)',text:'#F0889A',fill:'#d4537e'},
+  'Cítrica Aromática':{bg:'rgba(42,180,100,0.15)',text:'#70D890',fill:'#2a8040'},
+  'Cítrica Amaderada':{bg:'rgba(42,160,120,0.15)',text:'#70C8A0',fill:'#2a7060'},
+  'Cítrica Gourmand':{bg:'rgba(180,120,42,0.15)',text:'#D4A070',fill:'#805020'},
+  'Cítrica Ambarada':{bg:'rgba(200,150,60,0.15)',text:'#E0B870',fill:'#906020'},
+  'Chipre Amaderada':{bg:'rgba(74,138,42,0.15)',text:'#8AC870',fill:'#4a8a2a'},
+  'Chipre Frutal':{bg:'rgba(74,138,42,0.18)',text:'#90D070',fill:'#3a8a1a'},
+  'Cuero Especiado':{bg:'rgba(160,80,40,0.18)',text:'#D09070',fill:'#905040'},
+  'Cuero Frutal':{bg:'rgba(180,80,40,0.18)',text:'#E09060',fill:'#A04030'},
+  'Gourmand Oriental':{bg:'rgba(235,104,52,0.15)',text:'#F0A080',fill:'#eb6834'},
+  'Gourmand Cuero':{bg:'rgba(200,100,60,0.15)',text:'#E0906A',fill:'#b05030'},
+  'Gourmand Aromático':{bg:'rgba(220,130,60,0.15)',text:'#E0A070',fill:'#C08030'},
+  'Aromática Verde':{bg:'rgba(60,180,60,0.18)',text:'#80D880',fill:'#308830'},
+  'Aromática Especiada':{bg:'rgba(120,140,60,0.18)',text:'#A8C070',fill:'#608040'},
+  'Otra':{bg:'rgba(120,120,120,0.15)',text:'#AAA',fill:'#777'},
+};
+function fc(f){return FC[f]||{bg:'rgba(120,120,120,0.15)',text:'#AAA',fill:'#777'};}
+
+let collection=[
+  // 1. Annone - Pantheon Roma ✓ Oriental Floral verificado
+  {id:1,brand:'Pantheon Roma',name:'Annone',family:'Oriental Floral',conc:'EdP',
+   notes:['Azafrán','Mango','Rosa','Iris','Oud'],
+   top:['Azafrán','Mango','Bergamota'],mid:['Rosa','Iris'],base:['Oud','Cypriol/Nagarmotha','Almizcle'],
+   occasion:'Noche',season:'Otoño/Invierno',proj:'Silage alto',tier:'Nicho'},
+
+  // 2. Vibrato - Sospiro ✓ Cítrica Amaderada verificado
+  {id:2,brand:'Sospiro',name:'Vibrato',family:'Cítrica Amaderada',conc:'EdP',
+   notes:['Pomelo','Bergamota','Jengibre','Magnolia','Cedro'],
+   top:['Pomelo','Bergamota','Jazmín','Magnolia'],mid:['Jengibre','Notas herbáceas','Polvo'],base:['Cedro','Ámbar','Almizcle','Pachulí','Orris'],
+   occasion:'Casual',season:'Primavera/Verano',proj:'Silage alto',tier:'Nicho'},
+
+  // 3. Naxos - Xerjoff ✓ Cítrica Gourmand verificado
+  {id:3,brand:'Xerjoff',name:'Naxos',family:'Cítrica Gourmand',conc:'EdP',
+   notes:['Lavanda','Miel','Tabaco','Vainilla','Canela'],
+   top:['Lavanda','Bergamota','Limón'],mid:['Miel','Canela','Cashmeran','Jazmín Sambac'],base:['Tabaco','Vainilla','Tonka Bean'],
+   occasion:'Noche',season:'Otoño/Invierno',proj:'Silage alto',tier:'Nicho'},
+
+  // 4. Tuxedo - YSL ✓ Chipre Especiado verificado
+  {id:4,brand:'Yves Saint Laurent',name:'Tuxedo',family:'Oriental Especiada',conc:'EdP',
+   notes:['Violeta','Pachulí','Rosa','Pimienta','Ámbar'],
+   top:['Hoja de violeta','Cilantro','Bergamota'],mid:['Rosa','Pimienta negra','Muguete'],base:['Pachulí','Ámbar','Vainilla Bourbon'],
+   occasion:'Noche',season:'Otoño/Invierno',proj:'Silage medio',tier:'Lujo accesible'},
+
+  // 5. Layton - Parfums de Marly ✓ Oriental Floral verificado
+  {id:5,brand:'Parfums de Marly',name:'Layton',family:'Oriental Floral',conc:'EdP',
+   notes:['Manzana','Lavanda','Vainilla','Sándalo','Geranio'],
+   top:['Manzana','Lavanda','Bergamota','Mandarina'],mid:['Geranio','Violeta','Jazmín'],base:['Vainilla','Cardamomo','Sándalo','Guayaco','Pachulí'],
+   occasion:'Diario',season:'Todo el año',proj:'Silage alto',tier:'Nicho'},
+
+  // 6. Tygar Extrait - Bvlgari ✓ Cítrica Ambarada verificado
+  {id:6,brand:'Bvlgari',name:'Tygar Extrait',family:'Cítrica Ambarada',conc:'Extrait',
+   notes:['Pomelo','Pimienta rosa','Jengibre','Ambrette','Benzoin'],
+   top:['Pomelo','Pimienta rosa'],mid:['Ambrette','Jengibre'],base:['Benzoin Siam','Bálsamo Perú','Pachulí'],
+   occasion:'Casual',season:'Primavera/Verano',proj:'Silage alto',tier:'Lujo'},
+
+  // 7. Bal D'Afrique Absolu - Byredo ✓ Floral Amaderada Gourmand verificado
+  {id:7,brand:'Byredo',name:"Bal D'Afrique Absolu",family:'Floral Amaderada Gourmand',conc:'EdP',
+   notes:['Grosella negra','Bergamota','Limón','Pralinée','Violeta'],
+   top:['Grosella negra','Bergamota','Limón'],mid:['Pralinée','Almizcle','Violeta'],base:['Ámbar negro','Cedro','Vetiver'],
+   occasion:'Noche',season:'Todo el año',proj:'Silage alto',tier:'Nicho'},
+
+  // 8. Anelo - Pernoire ✓ Chipre Frutal verificado
+  {id:8,brand:'Pernoire',name:'Anelo',family:'Chipre Frutal',conc:'Extrait',
+   notes:['Piña','Pomelo','Mandarina','Mango','Jengibre'],
+   top:['Piña','Pomelo','Mandarina'],mid:['Mango','Jengibre','Magnolia'],base:['Vetiver','Ámbar','Pachulí'],
+   occasion:'Casual',season:'Primavera/Verano',proj:'Silage alto',tier:'Nicho'},
+
+  // 9. The Hedonist Extrait - Ex Nihilo ✓ Amaderada Aromática verificado
+  {id:9,brand:'Ex Nihilo',name:'The Hedonist Extrait',family:'Amaderada Aromática',conc:'Extrait',
+   notes:['Pomelo','Jengibre','Lichee','Akigalawood','Cedro'],
+   top:['Pomelo','Jengibre','Bergamota'],mid:['Akigalawood','Lichee','Cedro'],base:['Maderas ambarinas','Vetiver','Pachulí','Tonka Bean'],
+   occasion:'Noche',season:'Todo el año',proj:'Silage medio',tier:'Nicho'},
+
+  // 10. Aican - Kajal ✓ Frutal Gourmand verificado
+  {id:10,brand:'Kajal',name:'Äican',family:'Frutal Gourmand',conc:'EdP',
+   notes:['Maracuyá','Piña','Mandarina','Jengibre','Vainilla'],
+   top:['Maracuyá','Piña','Mandarina'],mid:['Jengibre','Pimienta negra','Jazmín'],base:['Almizcle','Vainilla','Pralinée','Sándalo','Vetiver','Pachulí'],
+   occasion:'Casual',season:'Primavera/Verano',proj:'Silage alto',tier:'Nicho'},
+
+  // 11. Vinegia 21 - Merchant of Venice ✓ Gourmand Oriental verificado
+  {id:11,brand:'The Merchant of Venice',name:'Vinegia 21',family:'Gourmand Oriental',conc:'EdP',
+   notes:['Pralinée','Azafrán','Canela','Oud','Vainilla'],
+   top:['Pralinée','Azafrán','Canela'],mid:['Oud','Akigalawood','Pachulí'],base:['Vainilla','Incienso','Sándalo','Mirra'],
+   occasion:'Noche',season:'Otoño/Invierno',proj:'Silage alto',tier:'Nicho'},
+
+  // 12. Triumph of Bacchus - Argos ✓ Oriental Especiada verificado
+  {id:12,brand:'Argos',name:'Triumph of Bacchus',family:'Oriental Especiada',conc:'EdP',
+   notes:['Ron','Melocotón blanco','Manzana verde','Azafrán','Tabaco'],
+   top:['Ron','Melocotón blanco','Manzana verde','Azafrán'],mid:['Tonka','Pachulí','Vetiver','Jazmín'],base:['Tabaco','Vainilla','Ámbar','Sándalo Mysore','Almizcle'],
+   occasion:'Noche',season:'Otoño/Invierno',proj:'Silage alto',tier:'Nicho'},
+
+  // 13. Sexy Dirty Bastard - Ryziger Parfums ✓ Oriental Amaderada verificado
+  {id:13,brand:'Ryziger Parfums',name:'Sexy Dirty Bastard',family:'Oriental Amaderada',conc:'Extrait',
+   notes:['Frambuesa','Hibisco','Canela','Benzoin','Cypriol'],
+   top:['Frambuesa','Hibisco','Canela'],mid:['Benzoin','Cypriol','Rosa'],base:['Vainilla Bourbon','Almizcle','Oud'],
+   occasion:'Noche',season:'Otoño/Invierno',proj:'Silage alto',tier:'Nicho'},
+
+  // 14. Imagination - Louis Vuitton ✓ Cítrica Aromática verificado
+  {id:14,brand:'Louis Vuitton',name:'Imagination',family:'Cítrica Aromática',conc:'EdP',
+   notes:['Citron','Bergamota','Naranja','Neroli','Té negro'],
+   top:['Citron','Bergamota calabresa','Naranja siciliana'],mid:['Neroli tunecino','Jengibre nigeriano','Canela de Ceilán'],base:['Té negro chino','Ambroxan','Madera de guayaco','Olíbano'],
+   occasion:'Casual',season:'Primavera/Verano',proj:'Silage alto',tier:'Lujo'},
+
+  // 15. Torino 21 - Xerjoff ✓ Aromática Verde verificado
+  {id:15,brand:'Xerjoff',name:'Torino 21',family:'Aromática Verde',conc:'EdP',
+   notes:['Menta','Limón','Albahaca','Grosella negra','Almizcle'],
+   top:['Menta','Limón','Albahaca','Tomillo'],mid:['Grosella negra','Lavanda','Romero','Jazmín'],base:['Almizcle','Verbena de limón'],
+   occasion:'Casual',season:'Primavera/Verano',proj:'Silage alto',tier:'Nicho'},
+
+  // 16. Gambit - Mind Games ✓ Aromática Especiada verificado
+  {id:16,brand:'Mind Games',name:'Gambit',family:'Aromática Especiada',conc:'EdP',
+   notes:['Clavos','Lavanda','Petitgrain','Cardamomo','Geranio'],
+   top:['Clavos','Lavanda','Petitgrain'],mid:['Cardamomo','Geranio','Mimosa'],base:['Ambrostar','Pachulí','Sándalo'],
+   occasion:'Casual',season:'Todo el año',proj:'Silage medio',tier:'Nicho'},
+
+  // 17. Nerone - Pantheon Roma ✓ Gourmand Cuero verificado
+  {id:17,brand:'Pantheon Roma',name:'Nerone',family:'Gourmand Cuero',conc:'Extrait',
+   notes:['Coco','Azafrán','Frambuesa','Maracuyá','Tonka'],
+   top:['Coco','Azafrán','Frambuesa'],mid:['Azúcar de caña','Tonka Bean','Maracuyá'],base:['Cuero','Oud','Vainilla'],
+   occasion:'Noche',season:'Otoño/Invierno',proj:'Silage alto',tier:'Nicho'},
+
+  // 18. Il Padrino - Sospiro ✓ Oriental Amaderada verificado
+  {id:18,brand:'Sospiro',name:'Il Padrino',family:'Oriental Amaderada',conc:'EdP',
+   notes:['Grosella negra','Ron','Amaretto','Bergamota','Ámbar'],
+   top:['Grosella negra','Ron','Amaretto','Bergamota'],mid:['Ámbar','Pachulí','Sándalo'],base:['Vainilla','Benzoin de Siam','Labdano'],
+   occasion:'Noche',season:'Otoño/Invierno',proj:'Silage alto',tier:'Nicho'},
+
+  // 19. Aurea - Pantheon Roma ✓ Cítrica Aromática verificado
+  {id:19,brand:'Pantheon Roma',name:'Aurea',family:'Cítrica Aromática',conc:'Extrait',
+   notes:['Yuzu','Pomelo','Lima','Lichee','Jengibre'],
+   top:['Yuzu','Pomelo','Lima','Lichee'],mid:['Mirto','Jengibre','Menta','Enebro'],base:['Ámbar gris','Cedro','Azafrán','Tonka Bean'],
+   occasion:'Casual',season:'Primavera/Verano',proj:'Silage alto',tier:'Nicho'},
+
+  // 20. Basso - Sospiro ✓ Cítrica Aromática/Chipre verificado
+  {id:20,brand:'Sospiro',name:'Basso',family:'Cítrica Aromática',conc:'EdP',
+   notes:['Pomelo','Clavel','Labdano','Mayflower','Vetiver'],
+   top:['Pomelo'],mid:['Clavel','Labdano','Mayflower'],base:['Vetiver','Cedro','Pimienta negra','Musgo de roble','Sándalo'],
+   occasion:'Casual',season:'Todo el año',proj:'Silage alto',tier:'Nicho'},
+
+  // 21. Absolute Aphrodisiac - Initio ✓ Oriental Especiada verificado
+  {id:21,brand:'Initio',name:'Absolute Aphrodisiac',family:'Oriental Especiada',conc:'EdP',
+   notes:['Vainilla','Ámbar','Castoreum','Cuero','Almizcle'],
+   top:['Flores blancas','Almizcle'],mid:['Vainilla','Castoreum'],base:['Ámbar','Cuero'],
+   occasion:'Noche',season:'Otoño/Invierno',proj:'Silage medio',tier:'Nicho'},
+
+  // 22. DesirToxic L'intense - M. Micallef ✓ Aromática Especiada verificado
+  {id:22,brand:'M. Micallef',name:"DesirToxic L'Intense",family:'Aromática Especiada',conc:'EdP',
+   notes:['Bergamota','Cardamomo','Grosella negra','Cannabis','Pachulí'],
+   top:['Bergamota','Cardamomo','Limón','Azafrán'],mid:['Grosella negra','Menta','Tonka','Cannabis','Canela'],base:['Almizcle','Pachulí','Musgo','Benzoin','Ámbar gris'],
+   occasion:'Noche',season:'Otoño/Invierno',proj:'Silage alto',tier:'Nicho'},
+
+  // 23. Noir Extreme EDP - Tom Ford ✓ Oriental Amaderado verificado
+  {id:23,brand:'Tom Ford',name:'Noir Extreme',family:'Oriental Amaderado',conc:'EdP',
+   notes:['Cardamomo','Nuez moscada','Kulfi','Rosa','Vainilla'],
+   top:['Cardamomo','Nuez moscada','Azafrán','Mandarina','Neroli'],mid:['Kulfi','Rosa','Mastic','Azahar','Jazmín'],base:['Vainilla','Ámbar','Maderas','Sándalo'],
+   occasion:'Noche',season:'Otoño/Invierno',proj:'Silage alto',tier:'Lujo accesible'},
+
+  // 24. Alexandria II - Xerjoff ✓ Oriental Amaderada verificado
+  {id:24,brand:'Xerjoff',name:'Alexandria II',family:'Oriental Amaderada',conc:'EdP',
+   notes:['Palisandro','Lavanda','Manzana','Rosa','Oud'],
+   top:['Palisandro','Lavanda','Manzana','Canela'],mid:['Rosa','Cedro','Muguete'],base:['Oud','Sándalo','Ámbar','Vainilla','Almizcle'],
+   occasion:'Especial',season:'Todo el año',proj:'Silage alto',tier:'Nicho'},
+
+  // 25. Cedar Chic - Carolina Herrera ✓ Floral Amaderada verificado
+  {id:25,brand:'Carolina Herrera',name:'Cedar Chic',family:'Floral Amaderada',conc:'EdP',
+   notes:['Bergamota','Aldehídos','Azahar','Cedro','Almizcle'],
+   top:['Bergamota','Aldehídos'],mid:['Azahar'],base:['Cedro','Almizcle blanco'],
+   occasion:'Trabajo',season:'Todo el año',proj:'Silage medio',tier:'Lujo accesible'},
+
+  // 26. Kajal III ✓ Cítrica Aromática verificado
+  {id:26,brand:'Kajal',name:'Kajal III',family:'Cítrica Aromática',conc:'EdP',
+   notes:['Pomelo','Limón','Jengibre','Romero','Ambroxan'],
+   top:['Pomelo','Ralladura de limón','Soda de limón'],mid:['Jengibre','Romero','Lavanda','Neroli'],base:['Ambroxan','Almizcle','Pachulí','Ámbar'],
+   occasion:'Casual',season:'Primavera/Verano',proj:'Silage alto',tier:'Nicho'},
+
+  // 27. Oblivion - Soma Parfums ✓ Gourmand Aromático verificado
+  {id:27,brand:'Soma Parfums',name:'Oblivion',family:'Gourmand Aromático',conc:'EdP',
+   notes:['Jengibre','Bergamota','Lavanda','Jazmín','Tabaco'],
+   top:['Jengibre','Bergamota','Limón','Lavanda','Ron'],mid:['Jazmín','Miel','Canela'],base:['Vainilla','Tabaco','Ambroxan'],
+   occasion:'Casual',season:'Todo el año',proj:'Silage alto',tier:'Nicho'},
+
+  // 28. Castley - Parfums de Marly ✓ Cítrica Aromática verificado
+  {id:28,brand:'Parfums de Marly',name:'Castley',family:'Cítrica Aromática',conc:'EdP',
+   notes:['Bergamota','Pimienta negra','Jengibre','Pomelo','Neroli'],
+   top:['Bergamota','Pimienta negra','Jengibre','Pomelo'],mid:['Pimienta','Neroli','Petitgrain','Timur','Rosa'],base:['Akigalawood','Labdano','Benzoin','Cuero'],
+   occasion:'Casual',season:'Primavera/Verano',proj:'Silage alto',tier:'Nicho'},
+
+  // 29. Tobacolor - Dior ✓ Oriental Tabaco verificado
+  {id:29,brand:'Dior',name:'Tobacolor',family:'Oriental Tabaco',conc:'EdP',
+   notes:['Tabaco','Miel','Ciruela','Melocotón','Ámbar'],
+   top:['Tabaco','Hoja de tabaco','Miel'],mid:['Humo','Ciruelas','Notas orientales'],base:['Ámbar','Melocotón','Cítricos'],
+   occasion:'Noche',season:'Otoño/Invierno',proj:'Silage medio',tier:'Lujo'},
+
+  // 30. Oud Maracuja - Maison Crivelli ✓ Cuero Frutal verificado
+  {id:30,brand:'Maison Crivelli',name:'Oud Maracujá',family:'Cuero Frutal',conc:'Extrait',
+   notes:['Maracuyá','Azafrán','Rosa turca','Oud','Cuero'],
+   top:['Maracuyá','Frutas','Azafrán','Rosa turca'],mid:['Oud','Benzoin','Pachulí indonesio'],base:['Cuero','Akigalawood','Ámbar','Vainilla','Labdano'],
+   occasion:'Noche',season:'Todo el año',proj:'Silage alto',tier:'Nicho'},
+
+  // 31. Vanille Havane - Les Indemodables ✓ Oriental Vainilla verificado
+  {id:31,brand:'Les Indemodables',name:'Vanille Havane',family:'Oriental Vainilla',conc:'EdP',
+   notes:['Tabaco','Cacao','Ron','Vainilla','Cuero'],
+   top:['Ron','Frutas secas','Especias'],mid:['Tabaco','Cacao','Flores'],base:['Vainilla','Ámbar','Cuero'],
+   occasion:'Noche',season:'Otoño/Invierno',proj:'Silage alto',tier:'Nicho'},
+
+  // 32. Tony Iommi MS - Xerjoff ✓ Cuero Especiado verificado
+  {id:32,brand:'Xerjoff',name:'Tony Iommi Monkey Special',family:'Cuero Especiado',conc:'EdP',
+   notes:['Ron','Maracuyá','Geranio','Bergamota','Cuero'],
+   top:['Ron','Maracuyá','Geranio','Bergamota'],mid:['Pachulí de Singapur','Canela','Cuero','Rosa búlgara'],base:['Caramelo','Vainilla','Tonka','Sándalo','Labdano','Almizcle','Ámbar gris'],
+   occasion:'Noche',season:'Otoño/Invierno',proj:'Silage alto',tier:'Nicho'},
+
+  // 33. Perseus - Parfums de Marly ✓ Amaderada Aromática verificado
+  {id:33,brand:'Parfums de Marly',name:'Perseus',family:'Amaderada Aromática',conc:'EdP',
+   notes:['Pomelo','Bergamota','Grosella','Vetiver','Geranio'],
+   top:['Pomelo','Bergamota','Grosella negra'],mid:['Vetiver','Mandarina verde','Geranio'],base:['Madera seca','Cachemira','Ámbar gris','Abeto bálsamo','Cedro','Tonka'],
+   occasion:'Casual',season:'Primavera/Verano',proj:'Silage alto',tier:'Nicho'},
+
+  // 34. Riviera Sunrise - Atelier Des Ors ✓ Cítrica Aromática verificado
+  {id:34,brand:'Atelier Des Ors',name:'Riviera Sunrise',family:'Cítrica Aromática',conc:'EdP',
+   notes:['Limón','Mandarina','Naranja','Albahaca','Azahar'],
+   top:['Esencia limón','Mandarina','Naranja'],mid:['Hoja de higuera','Albahaca','Azahar'],base:['Vetiver','Cedro','Almizcle'],
+   occasion:'Casual',season:'Primavera/Verano',proj:'Silage medio',tier:'Nicho'},
+
+  // 35. Sedley - Parfums de Marly ✓ Amaderada Aromática verificado
+  {id:35,brand:'Parfums de Marly',name:'Sedley',family:'Amaderada Aromática',conc:'EdP',
+   notes:['Limón','Menta','Bergamota','Lavanda','Ambroxan'],
+   top:['Limón','Menta','Bergamota','Pomelo','Mandarina'],mid:['Lavanda','Romero','Geranio','Olíbano'],base:['Ambroxan','Sándalo','Cedro','Cashmeran','Vetiver','Pachulí'],
+   occasion:'Casual',season:'Primavera/Verano',proj:'Silage alto',tier:'Nicho'},
+
+  // 36. L'Immensite - Louis Vuitton ✓ Oriental Especiada verificado
+  {id:36,brand:'Louis Vuitton',name:"L'Immensité",family:'Oriental Especiada',conc:'EdP',
+   notes:['Pomelo','Bergamota','Jengibre','Romero','Ambroxan'],
+   top:['Pomelo','Bergamota','Jengibre'],mid:['Romero','Salvia','Geranio','Notas acuáticas'],base:['Ambroxan','Ámbar','Labdano'],
+   occasion:'Casual',season:'Primavera/Verano',proj:'Silage alto',tier:'Lujo'},
+
+  // 37. Mefisto - Casamorati ✓ Cítrica Aromática verificado
+  {id:37,brand:'Casamorati',name:'Mefisto',family:'Cítrica Aromática',conc:'EdP',
+   notes:['Pomelo','Bergamota','Limón','Lavanda','Sándalo'],
+   top:['Pomelo','Bergamota','Limón de Amalfi'],mid:['Lavanda','Iris','Rosa'],base:['Almizcle','Sándalo','Cedro de Virginia','Ámbar'],
+   occasion:'Casual',season:'Primavera/Verano',proj:'Silage medio',tier:'Nicho'},
+
+  // 38. Bleu de Chanel Parfum ✓ Amaderada Aromática verificado
+  {id:38,brand:'Chanel',name:'Bleu de Chanel Parfum',family:'Amaderada Aromática',conc:'Parfum',
+   notes:['Limón zest','Bergamota','Menta','Lavanda','Sándalo'],
+   top:['Zeste de limón','Bergamota','Menta','Artemisia'],mid:['Lavanda','Piña','Geranio','Notas verdes'],base:['Sándalo','Cedro','Amberwood','Iso E Super','Tonka'],
+   occasion:'Trabajo',season:'Todo el año',proj:'Silage alto',tier:'Lujo accesible'},
+
+  // 39. Y EDP - YSL ✓ Fougère Aromática verificado
+  {id:39,brand:'Yves Saint Laurent',name:'Y EDP',family:'Fougère Aromática',conc:'EdP',
+   notes:['Manzana','Jengibre','Bergamota','Salvia','Amberwood'],
+   top:['Manzana','Jengibre','Bergamota'],mid:['Salvia','Bayas de enebro','Geranio'],base:['Amberwood','Tonka','Cedro','Vetiver','Olíbano'],
+   occasion:'Diario',season:'Todo el año',proj:'Silage alto',tier:'Lujo accesible'},
+
+  // 40. ADG Profondo - Giorgio Armani ✓ Fougère Aromática verificado
+  {id:40,brand:'Giorgio Armani',name:'ADG Profondo',family:'Fougère Aromática',conc:'EdP',
+   notes:['Notas marinas','Aquozone','Bergamota','Romero','Pachulí'],
+   top:['Notas marinas','Aquozone','Bergamota','Mandarina verde'],mid:['Romero','Lavanda','Ciprés','Lentisco'],base:['Notas minerales','Almizcle','Pachulí','Ámbar'],
+   occasion:'Casual',season:'Primavera/Verano',proj:'Silage medio',tier:'Lujo accesible'},
+
+  // 41. Invictus Elixir - Rabanne ✓ Amaderada Aromática verificado (2026)
+  {id:41,brand:'Rabanne',name:'Invictus Elixir',family:'Amaderada Aromática',conc:'Parfum',
+   notes:['Notas marinas','Vainilla','Ámbar','Almizcle'],
+   top:['Notas marinas','Cardamomo'],mid:['Almizcle dulce','Notas verdes'],base:['Vainilla','Ámbar','Maderas'],
+   occasion:'Noche',season:'Todo el año',proj:'Silage alto',tier:'Lujo accesible'},
+
+  // 42. Hugo Boss Bottled Absolu ✓ Amaderada Aromática verificado
+  {id:42,brand:'Hugo Boss',name:'Bottled Absolu',family:'Amaderada Aromática',conc:'EdP',
+   notes:['Incienso','Cuero','Mirra','Pachulí','Cedro'],
+   top:['Incienso','Cuero'],mid:['Mirra','Pachulí'],base:['Cedro','Davana'],
+   occasion:'Noche',season:'Otoño/Invierno',proj:'Silage alto',tier:'Lujo accesible'},
+
+  // 43. Spicebomb Extreme - Viktor & Rolf ✓ Oriental Especiada verificado
+  {id:43,brand:'Viktor & Rolf',name:'Spicebomb Extreme',family:'Oriental Especiada',conc:'EdP',
+   notes:['Canela','Vainilla','Tabaco','Comino','Azafrán'],
+   top:['Lavanda','Pimienta negra','Azafrán'],mid:['Canela','Comino'],base:['Tabaco','Vainilla','Bourbon'],
+   occasion:'Noche',season:'Otoño/Invierno',proj:'Silage alto',tier:'Lujo accesible'},
+
+  // 44. Gucci Guilty Elixir ✓ (datos del dashboard anterior, sin verificar Fragrantica específicamente)
+  {id:44,brand:'Gucci',name:'Guilty Elixir',family:'Oriental Floral',conc:'Parfum',
+   notes:['Rosa','Oud','Guayaco','Vainilla','Cuero'],
+   top:['Pimienta rosa','Cítrico'],mid:['Rosa','Guayaco'],base:['Oud','Vainilla','Cuero'],
+   occasion:'Noche',season:'Otoño/Invierno',proj:'Silage alto',tier:'Lujo accesible'},
+
+  // 45. Myslf Le Parfum - YSL
+  {id:45,brand:'Yves Saint Laurent',name:'MYSLF Le Parfum',family:'Fougère Aromática',conc:'Parfum',
+   notes:['Bergamota','Manzana','Salvia','Ámbar','Cedro'],
+   top:['Bergamota','Manzana'],mid:['Salvia','Geranio'],base:['Amberwood','Cedro','Almizcle'],
+   occasion:'Diario',season:'Todo el año',proj:'Silage alto',tier:'Lujo accesible'},
+
+  // 46. The Most Wanted Parfum - Azzaro
+  {id:46,brand:'Azzaro',name:'The Most Wanted Parfum',family:'Amaderada Especiada',conc:'Parfum',
+   notes:['Cardamomo','Ámbar','Cedro','Vainilla','Vetiver'],
+   top:['Cardamomo','Pimienta'],mid:['Tonka','Notas ahumadas'],base:['Ámbar','Cedro','Vainilla'],
+   occasion:'Noche',season:'Otoño/Invierno',proj:'Silage alto',tier:'Lujo accesible'},
+
+  // 47. Rochas Moustache
+  {id:47,brand:'Rochas',name:'Moustache',family:'Fougère Aromática',conc:'EdP',
+   notes:['Lavanda','Bergamota','Cedro','Vetiver','Ámbar'],
+   top:['Bergamota','Lavanda'],mid:['Clavel','Geranio'],base:['Cedro','Vetiver','Almizcle'],
+   occasion:'Diario',season:'Todo el año',proj:'Silage medio',tier:'Lujo accesible'},
+
+  // 48. Y Le Parfum - YSL original 2021
+  {id:48,brand:'Yves Saint Laurent',name:'Y Le Parfum',family:'Fougère Aromática',conc:'Parfum',
+   notes:['Bergamota','Jengibre','Salvia','Cedro','Ámbar'],
+   top:['Bergamota','Naranja','Jengibre'],mid:['Salvia','Iris'],base:['Cedro','Ámbar','Almizcle'],
+   occasion:'Diario',season:'Todo el año',proj:'Silage medio',tier:'Lujo accesible'},
+
+  // 49. Gisada Ambassador Intense
+  {id:49,brand:'Gisada',name:'Ambassador Intense',family:'Amaderada Especiada',conc:'EdP',
+   notes:['Bergamota','Cardamomo','Cedro','Vetiver','Ámbar'],
+   top:['Bergamota','Naranja amarga'],mid:['Cardamomo','Flor de cedro'],base:['Cedro','Vetiver','Ámbar'],
+   occasion:'Trabajo',season:'Todo el año',proj:'Silage alto',tier:'Nicho'},
+
+  // 50. Omanluxury Paramour
+  {id:50,brand:'Omanluxury',name:'Paramour',family:'Oriental Amaderada',conc:'EdP',
+   notes:['Oud','Rosa','Ámbar','Sándalo','Almizcle'],
+   top:['Azafrán','Bergamota'],mid:['Rosa damascena','Jazmín'],base:['Oud','Sándalo','Ámbar gris','Almizcle'],
+   occasion:'Noche',season:'Otoño/Invierno',proj:'Silage alto',tier:'Nicho'},
+];
+
+let selFam='Todas', selCard=null, radarInst=null, casaInst=null;
+
+
+// ── EXPORTAR / IMPORTAR ───────────────────────────────────────────────────────
+function exportData() {
+  const data = {
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    collection: collection,
+    ratings: ratings,
+    topIds: TOP_IDS,
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `perfumes_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('Colección exportada correctamente', 'success');
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!Array.isArray(data.collection) || data.collection.length === 0) {
+        toast('Archivo inválido: no contiene perfumes', 'error'); return;
+      }
+      collection = data.collection;
+      ratings = data.ratings || {};
+      if (Array.isArray(data.topIds) && data.topIds.length > 0) TOP_IDS = data.topIds;
+      saveToStorage();
+      renderAll();
+      toast(`${collection.length} perfumes importados correctamente`, 'success');
+    } catch(err) {
+      toast('Error al leer el archivo JSON', 'error');
+    }
+    event.target.value = ''; // reset input so same file can be re-imported
+  };
+  reader.readAsText(file);
+}
+
+
+const STORAGE_KEY = 'perfumes_collection_v2';
+const RATINGS_KEY = 'perfumes_ratings_v2';
+const TOP_KEY     = 'perfumes_top_v2';
+
+function loadFromStorage() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length > 0) collection = parsed;
+    }
+    const savedRatings = localStorage.getItem(RATINGS_KEY);
+    if (savedRatings) ratings = JSON.parse(savedRatings);
+    const savedTop = localStorage.getItem(TOP_KEY);
+    if (savedTop) TOP_IDS = JSON.parse(savedTop);
+  } catch(e) { console.warn('Error loading from storage:', e); }
+}
+
+function saveToStorage() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(collection));
+    localStorage.setItem(RATINGS_KEY, JSON.stringify(ratings));
+    localStorage.setItem(TOP_KEY,     JSON.stringify(TOP_IDS));
+  } catch(e) { console.warn('Error saving to storage:', e); }
+}
+
+// ── TOP 12 TOGGLE ─────────────────────────────────────────────────────────────
+function toggleTop(id) {
+  const inTop = TOP_IDS.includes(id);
+  if (inTop) {
+    TOP_IDS = TOP_IDS.filter(x => x !== id);
+    saveToStorage();
+    renderGrid();
+    renderTop();
+    toast('Eliminado del Top 12', '');
+  } else {
+    if (TOP_IDS.length >= 12) {
+      toast('Tu Top 12 está lleno — elimina uno antes de añadir otro', 'error');
+      return;
+    }
+    TOP_IDS.push(id);
+    saveToStorage();
+    renderGrid();
+    renderTop();
+    const p = collection.find(x => x.id === id);
+    toast(`"${p?.name}" añadido al Top 12 ⭐`, 'success');
+  }
+}
+
+// ── RATINGS ──────────────────────────────────────────────────────────────────
+let ratings = {};  // { id: number 1-10 }
+
+function setRating(id, val) {
+  ratings[id] = val;
+  saveToStorage();
+  // Update stars on the card
+  const card = document.querySelector(`[data-id="${id}"]`);
+  if (card) {
+    const starsEl = card.querySelector('.rating-stars');
+    if (starsEl) starsEl.innerHTML = buildStars(id);
+    // Update the rating display line below the stars
+    const ratingDot = card.querySelector('.rating-dot');
+    if (ratingDot) ratingDot.innerHTML = val > 0 ? `${'★'.repeat(Math.min(val,5))}${val>5?'<sup style="font-size:8px">+'+val+'</sup>':''} <span style="color:var(--text-muted)">${val}/10</span>` : '';
+  }
+  // Update KPI median score and Top ranking
+  renderKPIs();
+  renderTop();
+}
+
+function buildStars(id) {
+  const r = ratings[id] || 0;
+  return [1,2,3,4,5,6,7,8,9,10].map(i =>
+    `<span class="star ${i<=r?'lit':''}" onclick="event.stopPropagation();setRating(${id},${i})" title="${i}/10">★</span>`
+  ).join('');
+}
+
+// ── TOAST ────────────────────────────────────────────────────────────────────
+function toast(msg, type='') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (type ? ' '+type : '');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// ── POPULATE FAMILY SELECTS ──────────────────────────────────────────────────
+function populateFamilySelects() {
+  const fams = Object.keys(FC).filter(f => f !== 'Otra');
+  const html = '<option value="">Seleccionar...</option>' + fams.map(f => `<option>${f}</option>`).join('') + '<option value="Otra">Otra</option>';
+  ['inp-family','edit-family'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = html;
+  });
+}
+
+// ── KPIs ─────────────────────────────────────────────────────────────────────
+function renderKPIs(){
+  const fams = new Set(collection.map(p=>p.family));
+  const casas = new Set(collection.map(p=>p.brand));
+  const nicho = collection.filter(p=>p.tier==='Nicho').length;
+  const rated = Object.keys(ratings).filter(k => collection.find(p=>p.id==k)).length;
+  const avgRating = rated > 0 ? (Object.entries(ratings).filter(([k])=>collection.find(p=>p.id==k)).reduce((s,[,v])=>s+v,0)/rated).toFixed(1) : '—';
+  document.getElementById('kpiRow').innerHTML=`
+    <div class="kpi"><div class="kpi-label">Total perfumes</div><div class="kpi-val">${collection.length}</div></div>
+    <div class="kpi"><div class="kpi-label">Familias olfativas</div><div class="kpi-val">${fams.size}</div></div>
+    <div class="kpi"><div class="kpi-label">Casas perfumistas</div><div class="kpi-val">${casas.size}</div></div>
+    <div class="kpi"><div class="kpi-label">Nicho</div><div class="kpi-val">${nicho}</div><div class="kpi-sub">${Math.round(nicho/collection.length*100)}% del total</div></div>
+    <div class="kpi"><div class="kpi-label">Puntuación media</div><div class="kpi-val">${avgRating}</div><div class="kpi-sub">${rated} valorados</div></div>
+  `;
+  document.getElementById('headerSub').textContent = `Dashboard olfativo personal · ${collection.length} fragancias`;
+}
+
+// ── FILTERS & GRID ────────────────────────────────────────────────────────────
+function renderFilters(){
+  const fams=['Todas',...Object.keys(FC).filter(f=>collection.some(p=>p.family===f))];
+  const row=document.getElementById('filterRow');
+  row.innerHTML='';
+  fams.forEach(f=>{
+    const c=fc(f);const isOn=f===selFam;
+    const btn=document.createElement('button');
+    btn.className='filter-btn'+(isOn?' on':'');
+    btn.textContent=f;
+    if(isOn)btn.style.background=c.fill;
+    btn.onclick=()=>{selFam=f;renderFilters();renderGrid();closeDetail();};
+    row.appendChild(btn);
+  });
+}
+
+function renderGrid(){
+  const search=(document.getElementById('searchInp')?.value||'').toLowerCase();
+  const seasonF=document.getElementById('filterSeason')?.value||'';
+  const occF=document.getElementById('filterOccasion')?.value||'';
+  const tierF=document.getElementById('filterTier')?.value||'';
+  const sortV=document.getElementById('sortBy')?.value||'default';
+
+  let filtered=collection.filter(p=>{
+    if(selFam!=='Todas'&&p.family!==selFam)return false;
+    if(search&&!(p.name.toLowerCase().includes(search)||p.brand.toLowerCase().includes(search)))return false;
+    if(seasonF&&p.season!==seasonF)return false;
+    if(occF&&p.occasion!==occF)return false;
+    if(tierF&&p.tier!==tierF)return false;
+    return true;
+  });
+
+  if(sortV==='name') filtered.sort((a,b)=>a.name.localeCompare(b.name));
+  else if(sortV==='brand') filtered.sort((a,b)=>a.brand.localeCompare(b.brand));
+  else if(sortV==='rating') filtered.sort((a,b)=>(ratings[b.id]||0)-(ratings[a.id]||0));
+
+  const countEl=document.getElementById('gridCount');
+  if(countEl) countEl.textContent=filtered.length<collection.length?`${filtered.length} de ${collection.length}`:'';
+
+  document.getElementById('perfumeGrid').innerHTML=filtered.map(p=>{
+    const c=fc(p.family);
+    const r=ratings[p.id]||0;
+    const ratingDots=r>0?`<span style="font-size:10px;color:var(--accent);margin-top:4px;display:block;">${'★'.repeat(Math.min(r,5))}${r>5?'<sup style=\'font-size:8px\'>+'+r+'</sup>':''} <span style="color:var(--text-muted)">${r}/10</span></span>`:'';
+    return `<div class="perfume-card" data-id="${p.id}" onclick="openDetail(${p.id})">
+      <div class="card-actions">
+        <button class="card-btn ${TOP_IDS.includes(p.id)?'top-active':'top'}" onclick="event.stopPropagation();toggleTop(${p.id})" title="${TOP_IDS.includes(p.id)?'Quitar del Top 12':'Añadir al Top 12'}">⭐</button>
+        <button class="card-btn edit" onclick="event.stopPropagation();openEdit(${p.id})" title="Editar">✎</button>
+        <button class="card-btn delete" onclick="event.stopPropagation();confirmDelete(${p.id})" title="Eliminar">✕</button>
+      </div>
+      <div class="perfume-name"><span class="fam-dot" style="background:${c.fill}"></span>${p.name}</div>
+      <div class="perfume-brand">${p.brand} · ${p.conc}</div>
+      <div class="notes-row">${p.notes.slice(0,3).map(n=>`<span class="note-tag" style="background:${c.bg};color:${c.text};">${n}</span>`).join('')}</div>
+      <div class="rating-stars" onclick="event.stopPropagation()" data-id="${p.id}">${buildStars(p.id)}</div>
+      ${ratingDots}
+    </div>`;
+  }).join('');
+}
+
+function openDetail(id){
+  const p=collection.find(x=>x.id===id);if(!p)return;
+  const c=fc(p.family);
+  selCard=id;
+  document.querySelectorAll('.perfume-card').forEach(el=>el.classList.toggle('selected',Number(el.dataset.id)===id));
+  document.getElementById('dp-name').textContent=p.name;
+  document.getElementById('dp-brand').textContent=`${p.brand} · ${p.conc}`;
+  const makeTags=(arr)=>arr.map(n=>`<span class="pyr-tag" style="background:${c.bg};color:${c.text};">${n}</span>`).join('');
+  document.getElementById('dp-pyramid').innerHTML=`
+    <div class="pyramid-row"><span class="pyr-label">Salida</span><div class="pyr-tags">${makeTags(p.top||[])}</div></div>
+    <div class="pyramid-row"><span class="pyr-label">Corazón</span><div class="pyr-tags">${makeTags(p.mid||[])}</div></div>
+    <div class="pyramid-row"><span class="pyr-label">Fondo</span><div class="pyr-tags">${makeTags(p.base||[])}</div></div>`;
+  const r=ratings[p.id];
+  document.getElementById('dp-meta').innerHTML=`
+    <b>Familia:</b> ${p.family}<br>
+    <b>Ocasión:</b> ${p.occasion}<br>
+    <b>Temporada:</b> ${p.season}<br>
+    <b>Proyección:</b> ${p.proj}<br>
+    <b>Tier:</b> ${p.tier}<br>
+    ${r?`<b>Tu puntuación:</b> ${r}/10`:'<span style="color:var(--text-muted)">Sin puntuar aún</span>'}`;
+  document.getElementById('detailPanel').classList.add('open');
+  document.getElementById('detailPanel').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function closeDetail(){
+  selCard=null;
+  document.getElementById('detailPanel').classList.remove('open');
+  document.querySelectorAll('.perfume-card').forEach(el=>el.classList.remove('selected'));
+}
+
+// ── EDITAR ────────────────────────────────────────────────────────────────────
+let editingId = null;
+
+function openEdit(id) {
+  const p = collection.find(x=>x.id===id);
+  if(!p) return;
+  editingId = id;
+  document.getElementById('edit-name').value = p.name;
+  document.getElementById('edit-brand').value = p.brand;
+  document.getElementById('edit-conc').value = p.conc;
+  document.getElementById('edit-notes').value = p.notes.join(', ');
+  document.getElementById('edit-occasion').value = p.occasion;
+  document.getElementById('edit-season').value = p.season;
+  document.getElementById('edit-proj').value = p.proj;
+  document.getElementById('edit-tier').value = p.tier;
+  document.getElementById('edit-rating').value = ratings[id] || '';
+  // Family select
+  const sel = document.getElementById('edit-family');
+  sel.value = p.family;
+  if(!sel.value) { // family not in list, add it
+    const opt = document.createElement('option');
+    opt.value = p.family; opt.textContent = p.family;
+    sel.appendChild(opt); sel.value = p.family;
+  }
+  document.getElementById('editModal').classList.remove('hidden');
+}
+
+function saveEdit() {
+  const p = collection.find(x=>x.id===editingId);
+  if(!p) return;
+  p.name = document.getElementById('edit-name').value.trim() || p.name;
+  p.brand = document.getElementById('edit-brand').value.trim() || p.brand;
+  p.family = document.getElementById('edit-family').value || p.family;
+  p.conc = document.getElementById('edit-conc').value || p.conc;
+  const notesRaw = document.getElementById('edit-notes').value.trim();
+  if(notesRaw) {
+    p.notes = notesRaw.split(',').map(n=>n.trim()).filter(Boolean);
+    p.top = p.notes.slice(0,3); p.mid = p.notes.slice(3,6); p.base = p.notes.slice(6,9);
+  }
+  p.occasion = document.getElementById('edit-occasion').value || p.occasion;
+  p.season = document.getElementById('edit-season').value || p.season;
+  p.proj = document.getElementById('edit-proj').value || p.proj;
+  p.tier = document.getElementById('edit-tier').value || p.tier;
+  const r = parseInt(document.getElementById('edit-rating').value);
+  if(r>=1&&r<=10) ratings[editingId]=r; else delete ratings[editingId];
+  saveToStorage();
+  closeModal();
+  renderAll();
+  toast(`"${p.name}" actualizado`, 'success');
+}
+
+function closeModal() {
+  document.getElementById('editModal').classList.add('hidden');
+  editingId = null;
+}
+
+// ── ELIMINAR ──────────────────────────────────────────────────────────────────
+function confirmDelete(id) {
+  const p = collection.find(x=>x.id===id);
+  if(!p) return;
+  document.getElementById('confirmMsg').textContent = `¿Eliminar "${p.name}" de ${p.brand} de la colección? Esta acción no se puede deshacer.`;
+  document.getElementById('confirmOk').onclick = () => {
+    collection = collection.filter(x=>x.id!==id);
+    delete ratings[id];
+    saveToStorage();
+    document.getElementById('confirmModal').classList.add('hidden');
+    closeDetail();
+    renderAll();
+    toast(`"${p.name}" eliminado`, 'error');
+  };
+  document.getElementById('confirmModal').classList.remove('hidden');
+}
+
+// ── AGREGAR ───────────────────────────────────────────────────────────────────
+function addPerfume(){
+  const name=document.getElementById('inp-name').value.trim();
+  const brand=document.getElementById('inp-brand').value.trim();
+  const family=document.getElementById('inp-family').value;
+  const conc=document.getElementById('inp-conc').value||'EdP';
+  const notesRaw=document.getElementById('inp-notes').value.trim();
+  const occasion=document.getElementById('inp-occasion').value||'Diario';
+  const season=document.getElementById('inp-season').value||'Todo el año';
+  const proj=document.getElementById('inp-proj').value||'Silage medio';
+  const tier=document.getElementById('inp-tier').value||'Nicho';
+  const ratingVal=parseInt(document.getElementById('inp-rating')?.value)||0;
+  if(!name||!brand||!family){
+    const msg=document.getElementById('addMsg');msg.textContent='Completa al menos nombre, marca y familia.';msg.style.color='var(--danger)';return;
+  }
+  const notes=notesRaw?notesRaw.split(',').map(n=>n.trim()).filter(Boolean):[];
+  const newId=Date.now();
+  collection.push({id:newId,name,brand,family,conc,notes,top:notes.slice(0,3),mid:notes.slice(3,6),base:notes.slice(6,9),occasion,season,proj,tier});
+  if(ratingVal>=1&&ratingVal<=10) ratings[newId]=ratingVal;
+  saveToStorage();
+  const msg=document.getElementById('addMsg');msg.textContent=`"${name}" de ${brand} agregado.`;msg.style.color='var(--accent)';
+  clearForm();renderAll();
+  toast(`"${name}" agregado a la colección`, 'success');
+}
+
+function clearForm(){
+  ['inp-name','inp-brand','inp-notes','inp-rating'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  ['inp-family','inp-conc','inp-occasion','inp-season','inp-proj','inp-tier'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+}
+
+// ── PERFIL ────────────────────────────────────────────────────────────────────
+function getFamCounts(){const c={};collection.forEach(p=>{c[p.family]=(c[p.family]||0)+1;});return Object.entries(c).sort((a,b)=>b[1]-a[1]);}
+
+function renderPerfil(){
+  const famCounts=getFamCounts();const total=collection.length;
+  const topFamsForRadar=famCounts.slice(0,10);
+  const radarLabels=topFamsForRadar.map(([f])=>f.length>14?f.split(' ').slice(0,2).join('\n'):f);
+  const radarVals=topFamsForRadar.map(([,c])=>c);
+  const ctx=document.getElementById('radarChart').getContext('2d');
+  if(radarInst)radarInst.destroy();
+  radarInst=new Chart(ctx,{type:'radar',data:{labels:radarLabels,datasets:[{data:radarVals,backgroundColor:'rgba(200,150,42,0.15)',borderColor:'#C8962A',borderWidth:2,pointBackgroundColor:'#C8962A',pointRadius:4,pointHoverRadius:6}]},options:{responsive:false,plugins:{legend:{display:false}},scales:{r:{beginAtZero:true,ticks:{display:false,color:'#6B6560'},grid:{color:'rgba(255,255,255,0.07)'},angleLines:{color:'rgba(255,255,255,0.07)'},pointLabels:{font:{size:9,family:'Inter'},color:'#A09A8E'}}}}});
+  document.getElementById('familyBars').innerHTML=famCounts.slice(0,8).map(([f,c])=>{
+    const col=fc(f);const pct=Math.round((c/total)*100);
+    return `<div class="bar-row"><span class="bar-label" style="font-size:10px;">${f}</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${col.fill};"></div></div><span class="bar-pct">${c} (${pct}%)</span></div>`;
+  }).join('');
+  const projC={'Silage alto':0,'Silage medio':0,'Silage bajo':0};
+  collection.forEach(p=>projC[p.proj]=(projC[p.proj]||0)+1);
+  const projColors={'Silage alto':'#6B4F7A','Silage medio':'#C8962A','Silage bajo':'#5C6B4F'};
+  document.getElementById('projBars').innerHTML=Object.entries(projC).map(([k,v])=>{
+    const pct=Math.round((v/total)*100);
+    return `<div class="bar-row"><span class="bar-label" style="font-size:10px;">${k}</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${projColors[k]};"></div></div><span class="bar-pct">${v} (${pct}%)</span></div>`;
+  }).join('');
+  const occC={};collection.forEach(p=>{occC[p.occasion]=(occC[p.occasion]||0)+1;});
+  const occColors=['#2a78d6','#5C6B4F','#6B4F7A','#C8962A','#eb6834'];
+  document.getElementById('occasionBars').innerHTML=Object.entries(occC).sort((a,b)=>b[1]-a[1]).map(([o,v],i)=>{
+    const pct=Math.round((v/total)*100);
+    return `<div class="bar-row"><span class="bar-label" style="font-size:10px;">${o}</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${occColors[i%occColors.length]};"></div></div><span class="bar-pct">${v} (${pct}%)</span></div>`;
+  }).join('');
+  const nightC=collection.filter(p=>p.occasion==='Noche').length;
+  const dayC=collection.filter(p=>['Diario','Trabajo','Casual'].includes(p.occasion)).length;
+  const winterC=collection.filter(p=>p.season==='Otoño/Invierno').length;
+  const summerC=collection.filter(p=>p.season==='Primavera/Verano').length;
+  const nichoC=collection.filter(p=>p.tier==='Nicho').length;
+  const topFam=famCounts[0]; const topFam2=famCounts[1];
+  const brandC={};collection.forEach(p=>{brandC[p.brand]=(brandC[p.brand]||0)+1;});
+  const topBrands=Object.entries(brandC).filter(([,c])=>c>1).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const topBrandsStr=topBrands.map(([b,c])=>`${b} (${c})`).join(', ');
+  document.getElementById('profileCards').innerHTML=`
+    <div class="profile-card"><div class="profile-card-title">ADN olfativo</div><div style="font-size:12px;color:var(--text-secondary);line-height:1.6;">Familia dominante: <strong style="color:var(--text-primary)">${topFam[0]} (${topFam[1]})</strong> y <strong style="color:var(--text-primary)">${topFam2[0]} (${topFam2[1]})</strong>. ${nichoC} de ${total} perfumes son nicho (${Math.round(nichoC/total*100)}%).</div></div>
+    <div class="profile-card"><div class="profile-card-title">Balance de uso</div><div style="font-size:12px;color:var(--text-secondary);line-height:1.6;"><strong style="color:var(--text-primary)">${nightC}</strong> nocturnos · <strong style="color:var(--text-primary)">${dayC}</strong> diurnos/casuales · <strong style="color:var(--text-primary)">${collection.filter(p=>p.occasion==='Especial').length}</strong> especiales.</div></div>
+    <div class="profile-card"><div class="profile-card-title">Balance estacional</div><div style="font-size:12px;color:var(--text-secondary);line-height:1.6;"><strong style="color:var(--text-primary)">${winterC}</strong> Otoño/Invierno · <strong style="color:var(--text-primary)">${collection.filter(p=>p.season==='Todo el año').length}</strong> Todo el año · <strong style="color:var(--text-primary)">${summerC}</strong> Primavera/Verano.</div></div>
+    <div class="profile-card"><div class="profile-card-title">Casas destacadas</div><div style="font-size:12px;color:var(--text-secondary);line-height:1.6;">${topBrandsStr}.</div></div>`;
+}
+
+// ── MAPA DE NOTAS ─────────────────────────────────────────────────────────────
+function renderNotas(){
+  const filterVal = document.getElementById('notesFilter')?.value || 'all';
+  const noteCount = {};
+  const noteToFrags = {};
+  collection.forEach(p => {
+    let notesToCount = [];
+    if(filterVal==='all') notesToCount = p.notes || [];
+    else if(filterVal==='top') notesToCount = p.top || [];
+    else if(filterVal==='mid') notesToCount = p.mid || [];
+    else if(filterVal==='base') notesToCount = p.base || [];
+    notesToCount.forEach(n => {
+      const key = n.toLowerCase().trim();
+      noteCount[key] = (noteCount[key]||0)+1;
+      if(!noteToFrags[key]) noteToFrags[key] = [];
+      noteToFrags[key].push(p.name);
+    });
+  });
+  const sorted = Object.entries(noteCount).sort((a,b)=>b[1]-a[1]);
+  const max = sorted[0]?.[1]||1;
+  const heatmap = document.getElementById('notasHeatmap');
+  heatmap.innerHTML = sorted.map(([note,count]) => {
+    const intensity = count/max;
+    const alpha = 0.12 + intensity*0.55;
+    const textAlpha = 0.5 + intensity*0.5;
+    const size = 10 + Math.round(intensity*4);
+    const display = note.charAt(0).toUpperCase()+note.slice(1);
+    return `<span class="heat-tag" 
+      style="background:rgba(200,150,42,${alpha.toFixed(2)});color:rgba(242,235,217,${textAlpha.toFixed(2)});font-size:${size}px;cursor:pointer;"
+      onclick="showNoteDetail('${note}')"
+      title="${count} perfume${count>1?'s':''}"
+    >${display} <span style="font-size:9px;opacity:0.7">${count}</span></span>`;
+  }).join('');
+  document.getElementById('notasDetail').innerHTML = '';
+}
+
+function showNoteDetail(note) {
+  const frags = collection.filter(p =>
+    (p.notes||[]).some(n=>n.toLowerCase().trim()===note.toLowerCase())
+  );
+  const display = note.charAt(0).toUpperCase()+note.slice(1);
+  document.getElementById('notasDetail').innerHTML = `
+    <div style="background:var(--surface-1);border-radius:12px;padding:1rem;border:.5px solid var(--border);">
+      <div class="section-title" style="margin-bottom:.5rem;">${display} — aparece en ${frags.length} perfume${frags.length>1?'s':''}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        ${frags.map(p=>{const c=fc(p.family);return `<span style="font-size:11px;padding:3px 10px;border-radius:20px;background:${c.bg};color:${c.text};">${p.name}</span>`;}).join('')}
+      </div>
+    </div>`;
+}
+
+// ── ¿QUÉ ME PONGO HOY? ────────────────────────────────────────────────────────
+function renderHoy(){
+  const clima = document.getElementById('hoy-clima').value;
+  const ocasion = document.getElementById('hoy-ocasion').value;
+  const proj = document.getElementById('hoy-proj').value;
+  let filtered = collection.filter(p => {
+    if(clima && p.season !== clima && p.season !== 'Todo el año') return false;
+    if(ocasion && p.occasion !== ocasion) return false;
+    if(proj && p.proj !== proj) return false;
+    return true;
+  });
+  // Sort by rating desc, then random for variety
+  filtered.sort((a,b)=>(ratings[b.id]||0)-(ratings[a.id]||0)||(Math.random()-0.5));
+  const el = document.getElementById('hoy-resultado');
+  if(!filtered.length){
+    el.innerHTML=`<div style="padding:2rem;text-align:center;color:var(--text-muted);font-size:13px;">Ningún perfume coincide con estos filtros. Prueba con menos restricciones.</div>`;
+    return;
+  }
+  const show = filtered.slice(0,6);
+  el.innerHTML = `
+    <div class="section-title" style="margin-bottom:.75rem;">${show.length} perfume${show.length>1?'s':''} recomendado${show.length>1?'s':''} para hoy${filtered.length>6?' (de '+filtered.length+' coincidencias)':''}</div>
+    <div class="hoy-grid">
+      ${show.map(p=>{
+        const c=fc(p.family);
+        const r=ratings[p.id];
+        return `<div class="hoy-card" style="border-color:${c.fill}33;cursor:pointer;" onclick="openDetail(${p.id});document.querySelector('[data-tab=coleccion]').click()">
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+            <span class="fam-dot" style="background:${c.fill};width:10px;height:10px;flex-shrink:0;"></span>
+            <span style="font-size:13px;font-weight:500;color:var(--text-primary);">${p.name}</span>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">${p.brand} · ${p.conc}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;">
+            <span style="font-size:9px;padding:2px 7px;border-radius:8px;background:${c.bg};color:${c.text};">${p.family}</span>
+            <span style="font-size:9px;padding:2px 7px;border-radius:8px;background:var(--surface-3);color:var(--text-muted);">${p.proj}</span>
+            ${r?`<span style="font-size:9px;padding:2px 7px;border-radius:8px;background:var(--accent-bg);color:var(--accent);">${r}/10 ★</span>`:''}
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:3px;">
+            ${(p.notes||[]).slice(0,4).map(n=>`<span style="font-size:9px;padding:1px 5px;border-radius:6px;background:var(--surface-3);color:var(--text-muted);">${n}</span>`).join('')}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+
+function renderCasas(){
+  const casaC={};collection.forEach(p=>{casaC[p.brand]=(casaC[p.brand]||0)+1;});
+  const sorted=Object.entries(casaC).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('casaGrid').innerHTML=sorted.map(([b,c])=>{
+    const tier=collection.find(p=>p.brand===b)?.tier||'Nicho';
+    const bg=tier==='Nicho'?'rgba(107,79,122,0.2)':tier==='Lujo'?'rgba(200,150,42,0.2)':'rgba(92,107,79,0.2)';
+    const tc=tier==='Nicho'?'#C9A8E0':tier==='Lujo'?'#E0B86A':'#9EB88A';
+    return `<div class="casa-card"><div style="width:34px;height:34px;border-radius:8px;background:${bg};display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:500;color:${tc};">${c}</div><div><div style="font-size:12px;font-weight:500;color:var(--text-primary);">${b}</div><div style="font-size:9px;color:var(--text-muted);">${tier}</div></div></div>`;
+  }).join('');
+  const nicho=collection.filter(p=>p.tier==='Nicho').length;
+  const lujo=collection.filter(p=>p.tier==='Lujo').length;
+  const acc=collection.filter(p=>p.tier==='Lujo accesible').length;
+  const ctx2=document.getElementById('casaChart').getContext('2d');
+  if(casaInst)casaInst.destroy();
+  casaInst=new Chart(ctx2,{type:'doughnut',data:{labels:['Nicho','Lujo boutique','Lujo accesible'],datasets:[{data:[nicho,lujo,acc],backgroundColor:['#6B4F7A','#C8962A','#5C6B4F'],borderWidth:0,hoverOffset:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+  document.getElementById('casaLegend').innerHTML=`
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      ${[['#6B4F7A',`Nicho`,nicho,'Xerjoff, Sospiro, Pantheon Roma, Initio...'],['#C8962A','Lujo boutique',lujo,'Louis Vuitton'],['#5C6B4F','Lujo accesible',acc,'YSL, Chanel, Tom Ford, Dior...']].map(([col,lbl,n,ex])=>`
+      <div style="display:flex;gap:12px;align-items:flex-start;">
+        <div style="width:12px;height:12px;border-radius:3px;background:${col};margin-top:3px;flex-shrink:0;"></div>
+        <div>
+          <div style="font-size:13px;font-weight:500;color:var(--text-primary);">${lbl} <span style="color:var(--accent);">${n}</span></div>
+          <div style="font-size:11px;color:var(--text-muted);">${ex}</div>
+        </div>
+      </div>`).join('')}
+    </div>`;
+}
+
+
+function renderAnalysis(){
+  document.getElementById('redundancyList').innerHTML=`
+    <div class="redundancy-item warning"><div class="item-title">⚠️ Cítrica Aromática sobrerepresentada: 7 perfumes (14%)</div><div class="item-desc">Imagination, Aurea, Basso, Kajal III, Castley, Riviera Sunrise y Mefisto comparten el mismo ADN: cítrico fresco + base aromática. Son la familia más numerosa de la colección. Castley, Kajal III y Basso en particular se solapan especialmente — los tres son cítrico-aromáticos de Primavera/Verano con proyección similar.</div></div>
+    <div class="redundancy-item warning"><div class="item-title">⚠️ Triángulo YSL redundante: Y EDP · Y Le Parfum · MYSLF Le Parfum</div><div class="item-desc">Tres fougères aromáticas de YSL con ADN bergamota-salvia-cedro. Las diferencias de longevidad son reales pero el perfil olfativo es muy similar. Junto con Moustache (Rochas, también fougère aromática), tienes 4 variaciones del mismo espacio olfativo. La redundancia es especialmente alta entre Y EDP y Y Le Parfum.</div></div>
+    <div class="redundancy-item warning"><div class="item-title">⚠️ Parfums de Marly: 4 fragancias con ADN solapado</div><div class="item-desc">Layton (Oriental Floral), Castley (Cítrica Aromática), Perseus (Amaderada Aromática) y Sedley (Amaderada Aromática). Perseus y Sedley son los más parecidos entre sí — ambos amaderados-aromáticos cítricos para uso casual. Layton se diferencia bien por su perfil vainillado-especiado. Castley se solapa además con el resto de cítricos de la colección.</div></div>
+    <div class="redundancy-item prune"><div class="item-title">✂️ Candidatos a depurar: Moustache · Bottled Absolu</div><div class="item-desc"><strong>Moustache (Rochas):</strong> fougère clásica sin dimensión diferencial frente a Y EDP, MYSLF o Y Le Parfum — queda completamente eclipsado. <strong>Bottled Absolu (Hugo Boss):</strong> incienso-cuero-mirra interesante en abstracto, pero en el contexto de Nerone, Oud Maracujá o Tony Iommi MS pierde identidad. Su familia Amaderada Aromática ya tiene 5 representantes más sofisticados.</div></div>
+    <div class="redundancy-item info"><div class="item-title">ℹ️ Gap laboral crítico: solo 3 perfumes de trabajo</div><div class="item-desc">Cedar Chic (Carolina Herrera), Bleu de Chanel Parfum y Ambassador Intense. Apenas un 6% de la colección es apto para entornos laborales. El 94% restante es demasiado proyectante, oscuro o nocturno para oficina. Si trabajas en entorno presencial, esta es la prioridad de expansión más urgente.</div></div>
+    <div class="redundancy-item info"><div class="item-title">ℹ️ Chipre casi inexistente: 1 perfume sobre 50</div><div class="item-desc">Solo Anelo (Pernoire) pertenece a la familia chipre, y es un Chipre Frutal ligero. El chipre clásico — con musgo de roble, labdano y notas verdes — está completamente ausente. Es una de las grandes familias de la perfumería occidental sin representación real en tu colección.</div></div>
+    <div class="redundancy-item info"><div class="item-title">ℹ️ Dominio nocturno: 23 de 50 perfumes son de noche (46%)</div><div class="item-desc">Solo 18 casuales y 5 diarios. La colección está muy orientada a la noche y el frío: 19 perfumes exclusivos de Otoño/Invierno vs 15 de Primavera/Verano. Si tu día a día incluye muchas horas de uso casual o diurno, tienes margen de expansión real aquí.</div></div>
+    <div class="redundancy-item good"><div class="item-title">✅ Colección nicho de altísimo nivel: 32 de 50 (64%)</div><div class="item-desc">Xerjoff (4), Parfums de Marly (4), Sospiro (3), Pantheon Roma (3), Ex Nihilo, Byredo, Maison Crivelli, Atelier Des Ors, Initio, Pernoire, Argos, Mind Games, Soma, Omanluxury. Un core de coleccionista serio con casas poco comunes y criterio muy definido. Muy diferenciada de la perfumería mainstream.</div></div>
+    <div class="redundancy-item good"><div class="item-title">✅ Diversidad de familias excepcional: 24 familias distintas</div><div class="item-desc">A pesar de la concentración en Cítrica Aromática y Amaderada Aromática, la colección explora 24 familias olfativas. Chipre Frutal (Anelo), Cuero Especiado (Tony Iommi), Gourmand Cuero (Nerone), Oriental Tabaco (Tobacolor), Aromática Verde (Torino 21)… cada una aporta una dimensión distinta. La heterogeneidad es una fortaleza real.</div></div>
+    <div class="redundancy-item good"><div class="item-title">✅ Gourmand oriental único e irrepetible</div><div class="item-desc">Naxos (Cítrica Gourmand), Vinegia 21 (Gourmand Oriental), Triumph of Bacchus (Oriental Especiada con ron/tabaco) y Vanille Havane (Oriental Vainilla) forman un cuarteto gourmand-oriental de alta gama sin equivalente en colecciones mainstream. Esta es la parte más personal y original de toda la colección — conservar los cuatro está plenamente justificado.</div></div>
+  `;
+}
+
+
+function renderRecs(){
+  const recs=[
+    {name:'Parfums de Marly Haltane',brand:'Parfums de Marly · Chipre Amaderado',reason:'Chipre de peso de tu casa favorita. Musgo de roble, cedro y notas verdes aportan una dimensión completamente ausente en tu colección. Complementa perfectamente tu Layton y Castley con algo radicalmente distinto en ADN. El chipre serio que falta.',emoji:'🌿',pill:'Gap chipre clásico',bg:'rgba(74,138,42,0.15)',tc:'#8AC870'},
+    {name:"Hermès Terre d'Hermès Parfum",brand:'Hermès · Amaderada Mineral',reason:'La dimensión mineral-sílex-naranja no existe en ningún perfume de tu colección. Contrasta con tu universo oud-ámbar-especiado sin alejarse de lo amaderado. Versátil para trabajo y uso diario — un vacío real frente a tus 3 perfumes de oficina actuales.',emoji:'🌍',pill:'Dimensión mineral ausente',bg:'rgba(42,120,214,0.15)',tc:'#7AB4F0'},
+    {name:'Maison Francis Kurkdjian Aqua Vitae Forte',brand:'MFK · Cítrica Aromática',reason:'Tu familia más representada (7 perfumes) carece de un exponente de lujo absoluto. Aqua Vitae Forte eleva el cítrico-aromático a nivel niche premium con tonka y pachulí en base. El mejor de la categoría que ya dominas.',emoji:'☀️',pill:'Cima de tu familia favorita',bg:'rgba(42,180,100,0.15)',tc:'#70D890'},
+    {name:'Memo Paris African Leather',brand:'Memo Paris · Chipre Cuero',reason:'Cuero refinado de chipre — dos gaps en uno. Tu colección tiene cuero en Sexy Dirty Bastard y Tony Iommi como nota secundaria, pero nunca como protagonista sobre base chipre. Una voz completamente distinta a todo lo que tienes.',emoji:'🟤',pill:'Cuero protagonista',bg:'rgba(160,80,40,0.18)',tc:'#D09070'},
+    {name:'Acqua di Parma Colonia Essenza',brand:'Acqua di Parma · Cítrica Clásica',reason:'Para las 3 únicas fragancias de trabajo que tienes, añadir una cítrica italiana de máxima elegancia y discreción amplía enormemente la cobertura laboral. Ligero, sin proyección agresiva, universalmente apropiado para oficina.',emoji:'👔',pill:'Cobertura laboral',bg:'rgba(200,150,42,0.12)',tc:'#E8C870'},
+    {name:'Diptyque Philosykos EdP',brand:'Diptyque · Amaderada Verde',reason:'Nada en tu colección es verde ni vegetal. Higo, leche de higo y madera blanca. El perfume que permite respirar en verano sin perder sofisticación nicho. Completa el espacio diurno-informal de Primavera/Verano que tus 15 fragancias frescas no cubren del todo.',emoji:'🌱',pill:'Verde vegetal inexistente',bg:'rgba(92,107,79,0.18)',tc:'#9EB88A'},
+  ];
+  document.getElementById('recList').innerHTML=recs.map(r=>`
+    <div class="rec-card">
+      <div class="rec-badge" style="background:${r.bg};font-size:20px;">${r.emoji}</div>
+      <div style="flex:1;">
+        <div class="rec-name">${r.name}</div>
+        <div class="rec-brand">${r.brand}</div>
+        <div class="rec-reason">${r.reason}</div>
+        <span class="rec-pill" style="background:${r.bg};color:${r.tc};">${r.pill}</span>
+      </div>
+    </div>`).join('');
+}
+
+
+let TOP_IDS = [1,2,3,4,5,6,7,8,9,10,11,12];
+const TOP_MEDALS = ['🥇','🥈','🥉','4','5','6','7','8','9','10','11','12'];
+const TOP_INSIGHTS = {
+  1: 'Tu perfume más icónico. Oud oscuro, resinas y un silage devastador. Define tu identidad olfativa mejor que cualquier otro.',
+  2: 'El más romántico y sofisticado de tu top. El iris y la vainilla crean una feminidad que trasciende géneros. Tu firma más elegante.',
+  3: 'El gourmand más audaz: miel, tabaco y canela. Un perfume de personalidad arrolladora que muy pocos se atreven a llevar.',
+  4: 'El más fashion-forward de tu colección. Iris y cuero con estructura de sastre. Alta costura olfativa hecha fragancia.',
+  5: 'El más versátil de tu top. La manzana, la lavanda y la vainilla crean un perfume que funciona en casi cualquier contexto.',
+  6: 'Poder concentrado en una gota. En Extrait, el cedro y el oud de Tygar alcanzan una dimensión casi espiritual.',
+  7: 'El contrapunto luminoso del top. Neroli africano y violeta: la única fragancia de tu top 12 que respira con ligereza.',
+  8: 'Tu perfume más misterioso. Rosa damascena sobre oud —minimalismo nicho llevado a su máxima expresión.',
+  9: 'Chocolate, café y pachulí en versión Extrait. Hedonismo puro. El perfume que mejor representa tu lado más sensorial.',
+  10: 'El más árabe y austero. Azafrán, oud y cuero en una austeridad absoluta. Para los que saben reconocerlo.',
+  11: 'Elegancia veneciana con cedro ahumado y pachulí. El más sobrio del top —un clásico moderno que no grita.',
+  12: 'El más original del top. Uva, vino y ámbar —un perfume-experiencia que narra una historia gastronómica única.',
+};
+
+function renderTop(){
+  const tops = TOP_IDS.map(id => collection.find(p => p.id === id)).filter(Boolean)
+    .sort((a,b) => {
+      const rDiff = (ratings[b.id]||0) - (ratings[a.id]||0);
+      if (rDiff !== 0) return rDiff;
+      // Tie-break: respect original TOP_IDS order
+      return TOP_IDS.indexOf(a.id) - TOP_IDS.indexOf(b.id);
+    });
+  const famCount = {};
+  tops.forEach(p => { famCount[p.family] = (famCount[p.family]||0)+1; });
+  const topFams = Object.entries(famCount).sort((a,b)=>b[1]-a[1]);
+  const notes = {};
+  tops.forEach(p => p.notes.forEach(n => { notes[n] = (notes[n]||0)+1; }));
+  const topNotes = Object.entries(notes).sort((a,b)=>b[1]-a[1]).slice(0,6);
+
+  const html = `
+  <div style="margin-bottom:1.5rem;">
+    <div style="font-family:'Playfair Display',serif;font-size:20px;color:var(--accent);margin-bottom:4px;">Top 12 Favoritos</div>
+    <div style="font-size:12px;color:var(--text-muted);">Los perfumes que mejor definen tu identidad olfativa</div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.5rem;">
+    <div style="background:var(--surface-1);border-radius:12px;padding:1rem;border:.5px solid var(--border);">
+      <div class="section-title">ADN del top 12</div>
+      <div style="font-size:12px;color:var(--text-secondary);line-height:1.7;">
+        Tu top revela un perfil <strong style="color:var(--text-primary)">oriental-amaderado con alma gourmand</strong>. 
+        Priorizas profundidad, silage potente y originalidad nicho sobre la versatilidad. 
+        Ninguno de tus 12 favoritos es un perfume "seguro" — todos tienen carácter propio y polarizante.
+      </div>
+    </div>
+    <div style="background:var(--surface-1);border-radius:12px;padding:1rem;border:.5px solid var(--border);">
+      <div class="section-title">Notas recurrentes en tus favoritos</div>
+      ${topNotes.map(([n,c]) => `
+        <div class="bar-row">
+          <span class="bar-label" style="font-size:11px;">${n}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round(c/tops.length*100)}%;background:var(--accent);"></div></div>
+          <span class="bar-pct">${c}/${tops.length}</span>
+        </div>`).join('')}
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.5rem;">
+    <div style="background:var(--surface-1);border-radius:12px;padding:1rem;border:.5px solid var(--border);">
+      <div class="section-title">Familias en tu top 12</div>
+      ${topFams.map(([f,c]) => {
+        const col = fc(f);
+        return `<div class="bar-row">
+          <span class="bar-label" style="font-size:11px;">${f}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round(c/tops.length*100)}%;background:${col.fill};"></div></div>
+          <span class="bar-pct">${c}</span>
+        </div>`;
+      }).join('')}
+    </div>
+    <div style="background:var(--surface-1);border-radius:12px;padding:1rem;border:.5px solid var(--border);">
+      <div class="section-title">Perfil del top 12</div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;"><span style="color:var(--text-secondary);">Silage alto</span><span style="color:var(--text-primary);font-weight:500;">${tops.filter(p=>p.proj==='Silage alto').length} de 12</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;"><span style="color:var(--text-secondary);">Tier nicho</span><span style="color:var(--text-primary);font-weight:500;">${tops.filter(p=>p.tier==='Nicho').length} de 12</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;"><span style="color:var(--text-secondary);">Uso nocturno</span><span style="color:var(--text-primary);font-weight:500;">${tops.filter(p=>p.occasion==='Noche').length} de 12</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;"><span style="color:var(--text-secondary);">Otoño / invierno</span><span style="color:var(--text-primary);font-weight:500;">${tops.filter(p=>p.season==='Otoño/Invierno').length} de 12</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title" style="margin-bottom:.75rem;">Ranking detallado</div>
+  <div style="display:flex;flex-direction:column;gap:10px;">
+    ${tops.map((p, i) => {
+      const c = fc(p.family);
+      const medal = TOP_MEDALS[i];
+      const isTop3 = i < 3;
+      const insight = TOP_INSIGHTS[p.id] || '';
+      return `
+      <div style="display:flex;gap:14px;align-items:flex-start;background:var(--surface-1);border-radius:12px;padding:1rem 1.125rem;border:.5px solid ${isTop3?'rgba(200,150,42,0.4)':'var(--border)'};position:relative;overflow:hidden;">
+        ${isTop3?`<div style="position:absolute;top:0;left:0;width:3px;height:100%;background:var(--accent);border-radius:3px 0 0 3px;"></div>`:''}
+        <div style="min-width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:${isTop3?'20px':'13px'};font-weight:500;background:${isTop3?'rgba(200,150,42,0.15)':'var(--surface-2)'};color:${isTop3?'var(--accent)':'var(--text-muted)'};">${medal}</div>
+        <div style="flex:1;min-width:0;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px;">
+            <span style="font-size:14px;font-weight:500;color:var(--text-primary);">${p.name}</span>
+            <span style="font-size:10px;color:${c.text};background:${c.bg};padding:1px 7px;border-radius:8px;font-weight:500;">${p.family}</span>
+            <span style="font-size:10px;color:var(--text-muted);">${p.conc}</span>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:5px;">${p.brand}</div>
+          <div style="font-size:11px;color:var(--text-secondary);line-height:1.5;">${insight}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:6px;">
+            ${p.notes.slice(0,4).map(n=>`<span style="font-size:9px;padding:1px 6px;border-radius:7px;background:${c.bg};color:${c.text};">${n}</span>`).join('')}
+          </div>
+        </div>
+      </div>`;
+    }).join('')}
+  </div>`;
+
+  document.getElementById('tab-top').innerHTML = html;
+}
+
+
+function renderAll(){renderKPIs();renderFilters();renderGrid();renderAnalysis();renderRecs();}
+
+document.getElementById('tabs').addEventListener('click',e=>{
+  const btn=e.target.closest('.tab');if(!btn)return;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.content-area').forEach(c=>c.classList.remove('active'));
+  btn.classList.add('active');
+  const tab=btn.dataset.tab;
+  document.getElementById('tab-'+tab).classList.add('active');
+  if(tab==='perfil')renderPerfil();
+  if(tab==='casas')renderCasas();
+  if(tab==='top')renderTop();
+  if(tab==='notas')renderNotas();
+  if(tab==='hoy')renderHoy();
+});
+
+// Init
+loadFromStorage();
+populateFamilySelects();
+renderAll();
+renderHoy();
+
+</script>
+</body>
+</html>
